@@ -1,0 +1,12 @@
+# Normaliza quebras de linha entre sistemas operacionais.
+* text=auto eol=lf
+
+# Scripts do Windows mantêm CRLF para compatibilidade com o PowerShell 5.1.
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+
+# Binários
+*.png binary
+*.jpg binary
+*.ico binary
+*.webp binary
