@@ -1,8 +1,10 @@
 # 04 — Estratégia futura de comunicação entre agentes
 
-> Este documento descreve a **estratégia planejada** para as próximas fases. Nada aqui está
-> implementado na Fase 2: os agentes são apenas configurações persistidas e não executam
-> tarefas, não conversam entre si e não chamam modelos.
+> Este documento descreve a **estratégia planejada** para as próximas fases. A Fase 3
+> entrega a execução real de **uma tarefa por vez** (ver `docs/03-modulos.md`), mas a
+> comunicação entre agentes ainda não existe: não há envelope de mensagem, não há
+> orquestrador e não há delegação. O que está descrito abaixo é o alvo das fases
+> seguintes.
 
 ## O problema
 
@@ -127,11 +129,15 @@ Todo agente devolve o mesmo formato, o que simplifica a interface:
 }
 ```
 
-## O que será validado na Fase 2/3
+## O que será validado nas próximas fases
 
 - Envelope de mensagem e validação de esquema.
 - Grafo mínimo supervisor → um especialista → consolidação.
 - Registro de execução (log auditável, sem conteúdo sensível).
 - Orçamento por tarefa com parada automática.
+
+A base já existe na Fase 3: a tabela `executions` é o registro auditável de cada
+tarefa, com modelo pedido, modelo resolvido, tokens, latência e erro sanitizado.
+Falta transformar esse registro isolado em um grafo de execuções encadeadas.
 
 Somente depois disso os agentes ganham ferramentas reais.

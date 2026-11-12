@@ -8,9 +8,11 @@ Leia antes de alterar qualquer arquivo.
 - Diretório exclusivo: `D:\MultiIA\nexus-office`.
 - Não altere `D:\ProjetosIA`, `D:\ProjetosIA - Copia`, outros projetos, configurações
   globais do Windows ou do OpenCode.
+- Não altere a instalação, a configuração, as credenciais nem os combos do 9Router. O Nexus
+  fala com ele apenas como cliente, pela API.
 - Não avance de fase sem autorização explícita do usuário.
-- Estado atual: **Fase 2 — Persistência e dados reais concluída**. A Fase 3 não deve ser
-  iniciada sem pedido explícito do usuário.
+- Estado atual: **Fase 3 — Execução concluída**. A Fase 4 não deve ser iniciada sem pedido
+  explícito do usuário.
 
 ## 2. Idioma
 
@@ -24,8 +26,14 @@ Leia antes de alterar qualquer arquivo.
 
 - Use a configuração de modelo **já ativa no OpenCode**. Não troque de modelo, não altere
   o combo/roteamento do 9Router, não modifique configurações globais ou de outros agentes.
-- A seleção e o fallback de modelos são responsabilidade do 9Router.
+- A seleção e o fallback de modelos são responsabilidade do 9Router. O Nexus envia o modelo
+  pedido e registra o modelo resolvido — **não reimplementa o fallback**.
+- O **Arsenal** é apenas um modelo disponível (um combo do 9Router). Não administre os
+  componentes dele.
 - Nunca exponha, registre ou versione credenciais, chaves, tokens ou arquivos `.env`.
+- A chave do 9Router fica no Windows Credential Manager (`keyring`) ou em
+  `NINEROUTER_API_KEY` no ambiente do backend. Ela nunca vai para o SQLite, para a resposta
+  da API, para o bundle do frontend ou para log.
 - Se o modelo ativo falhar, informe o usuário; não reconfige o ambiente por conta própria.
 
 ## 4. Arquitetura obrigatória
@@ -58,7 +66,10 @@ Regras:
 - O startup da API aplica `upgrade head`; não use `create_all` em produção.
 - Testes usam SQLite em memória e `create_app(run_migrations=False)`.
 - Datas sempre em UTC (`app/db/types.py`).
-- Não armazene credenciais de provedores no banco sem estratégia de proteção.
+- Não armazene credenciais de provedores no banco. A chave do 9Router fica no Credential
+  Manager (`app/core/secrets.py`); `integration_settings` guarda apenas URL e permissões.
+- Execuções preservam o histórico: `agent_id`/`project_id` usam `ON DELETE SET NULL` e o
+  nome do agente/projeto é guardado como snapshot.
 
 ## 6. Comandos úteis (Windows/PowerShell)
 
@@ -124,16 +135,17 @@ Testes não devem depender do banco real nem deixar dados de teste nele.
 - Preserve alterações locais não commitadas de sessões anteriores; não reverta sem
   entender a finalidade.
 
-## 10. Limites da Fase 2 (não implementar ainda)
+## 10. Limites da Fase 3 (não implementar ainda)
 
-- Execução autônoma de agentes.
-- Orquestração LangGraph.
-- Integração funcional com 9Router, Ollama ou n8n.
+- Integração com Ollama ou qualquer IA local.
+- Orquestração LangGraph e delegação entre agentes.
 - Editor visual React Flow.
 - Memória compartilhada.
 - Execução de comandos pelo sistema.
-- Roteamento automático entre modelos.
+- Roteamento automático entre modelos ou fallback próprio.
+- Streaming, retry automático, fila e aprovação humana.
+- Custo estimado em dinheiro.
 - Sistema completo de permissões.
 
-Esses itens pertencem às fases seguintes. A Fase 2 entrega persistência real, CRUD de
-projetos e agentes, HQ com dados reais e testes automatizados.
+Esses itens pertencem às fases seguintes. A Fase 3 entrega integração real com o 9Router,
+catálogo real, execução síncrona com histórico e painel HQ com dados reais.

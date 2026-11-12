@@ -1,7 +1,8 @@
 # 06 — Segurança e permissões
 
-> Estratégia planejada para as próximas fases. Na Fase 2 já existe API local e banco SQLite,
-> mas não há execução de agentes, chamadas a provedores, ferramentas ou efeitos externos.
+> A Fase 3 já tem chamada real a um provedor. O que continua **não** existe é execução de
+> ferramentas no sistema, acesso a arquivos, automação externa e um modelo completo de
+> permissões por agente — essas peças chegam nas fases seguintes.
 
 ## Princípios
 
@@ -9,7 +10,7 @@
 2. **Aprovação humana** — efeitos externos exigem confirmação explícita do diretor.
 3. **Local por padrão** — nada sai da máquina sem configuração deliberada.
 4. **Rastreabilidade** — toda ação relevante gera registro auditável.
-5. **Segredos fora do código** — chaves apenas em `.env`, nunca versionadas.
+5. **Segredos fora do código** — chaves no armazenamento seguro do sistema, nunca versionadas.
 
 ## Modelo de permissões (futuro)
 
@@ -42,8 +43,9 @@ está desabilitada.
 | 2 — Aplicar com aprovação | executa após confirmação | escrever arquivo no projeto |
 | 3 — Autônomo supervisionado | executa e reporta; limites rígidos | organizar tarefas internas |
 
-A Fase 2 opera no **nível 0**: cadastra configurações, mas não executa nada. Níveis 2 e 3
-exigem auditoria e orçamento implementados.
+A Fase 3 opera entre os níveis **0 e 1**: o Nexus envia uma entrada a um modelo e apresenta a
+resposta, mas não escreve nada no sistema nem provoca efeito externo. Os níveis 2 e 3 exigem
+auditoria e orçamento ainda não implementados.
 
 ## Aprovações
 
@@ -57,28 +59,41 @@ exigem auditoria e orçamento implementados.
 | Regra | Implementação |
 | --- | --- |
 | Não versionar | `.env` no `.gitignore`; apenas `.env.example` público |
-| Não logar | logger com filtro de chaves; erros de provedor sanitizados |
-| Não enviar ao browser | chaves ficam no backend; frontend só vê metadados |
+| Não logar | a chave nunca entra em log; erros de provedor são sanitizados |
+| Não enviar ao browser | a chave fica no backend; o frontend só vê metadados |
+| Não ir para o banco | `integration_settings` guarda URL e permissões, nunca a chave |
+| Armazenamento seguro | Windows Credential Manager via `keyring` (`WinVaultKeyring`) |
+| Alternativa explícita | `NINEROUTER_API_KEY` no ambiente do backend |
 | Não commitar por acidente | revisão de segurança antes de cada commit |
-| Rotação | procedimento manual documentado |
+| Rotação | manual, pela própria interface (botão "Remover chave") |
+
+**O que a API devolve sobre a credencial:** apenas `key_configured` (booleano), `key_source`
+(`credential_manager`, `environment` ou `none`) e `storage_backend`. O valor nunca é lido de
+volta, nem parcialmente.
+
+**Endpoint fora do loopback:** por padrão só `127.0.0.1`, `localhost` e `::1` são aceitos.
+Endereços remotos exigem `allow_remote = true` explícito, que também é auditado na atividade.
 
 Este repositório foi revisado antes do primeiro commit para garantir que nenhuma credencial
-fosse incluída.
+fosse incluída, e a cada fase seguinte.
 
 ## Dados e privacidade
 
 - SQLite local, arquivo em `data/` (ignorado pelo Git).
-- Memória compartilhada é dado sensível: o usuário pode **ver, editar e expurgar**.
-- Dados marcados como locais nunca são enviados a provedores na nuvem.
-- Logs de execução guardam metadados; conteúdo sensível é redigido.
+- O 9Router é acessado **somente pelo backend**, por padrão em loopback.
+- Os prompts enviados e as respostas recebidas ficam no banco local; a tela mostra o modelo
+  solicitado e o resolvido lado a lado para auditoria.
+- Erros do 9Router são reduzidos a uma mensagem curta e um código antes de serem persistidos.
+- Memória compartilhada é dado sensível (fase futura): o usuário poderá **ver, editar e
+  expurgar**.
 
 ## Superfície de ataque por fase
 
 | Fase | Superfície | Controle |
 | --- | --- | --- |
 | 1 (concluída) | arquivos locais, dependências npm/pip | revisão de dependências, `.gitignore` |
-| 2 (atual) | API local e banco SQLite | bind em `127.0.0.1`, CORS restrito, validação de entrada, erros sanitizados |
-| 3 | chamadas a provedores | chaves em `.env`, timeouts, tratamento de erro |
+| 2 (concluída) | API local e banco SQLite | bind em `127.0.0.1`, CORS restrito, validação de entrada, erros sanitizados |
+| 3 (concluída) | chamadas a provedores | chave no Credential Manager, loopback por padrão, timeouts, erros sanitizados, sem chave no frontend |
 | 4 | execução de ferramentas | permissões declarativas, sandbox, aprovação |
 | 5 | integrações externas (n8n) | tokens com escopo mínimo, webhooks autenticados |
 
@@ -94,7 +109,8 @@ fosse incluída.
 
 - Sistema de permissões em execução.
 - Sandbox de execução.
-- Auditoria persistida.
+- Aprovação humana antes de cada tarefa.
+- Auditoria completa por ferramenta.
 - Gestão de sessões/usuários (o projeto é pessoal e local).
 
-Esses itens entram junto com a capacidade de execução — nunca depois dela.
+Esses itens entram junto com a capacidade de executar ferramentas — nunca depois dela.

@@ -42,29 +42,36 @@ Os objetivos práticos são:
   Settings) tem fronteiras claras e se comunica por contratos definidos.
 - **Simplicidade extensível.** Poucas dependências, código legível, pontos de extensão óbvios.
 
-## O que já existe (Fases 1 e 2)
+## O que já existe (Fases 1, 2 e 3)
 
 - Estrutura de repositório para frontend, backend, documentação e scripts.
 - Documentação de arquitetura, módulos, comunicação, modelos, segurança, API e roadmap.
 - Interface navegável do **Nexus HQ**, com identidade visual consolidada.
 - Banco **SQLite local** com migrações versionadas e criação automática no startup.
 - **CRUD real de projetos** e **cadastro real de agentes** (como configurações persistidas).
-- **Nexus HQ lendo dados reais**: contadores e atividade recente vêm do banco.
+- **Nexus HQ lendo dados reais**: contadores, execuções e atividade recente vêm do banco.
 - Cliente HTTP centralizado no frontend, com tipagem, estados de carregamento, erro e vazio.
+- **Integração real com o 9Router**: conexão verificada, credencial no Windows Credential
+  Manager e catálogo com os 424 modelos do serviço.
+- **Execução real de tarefas** pelo 9Router, com modelo solicitado, modelo resolvido, uso de
+  tokens, latência e histórico persistido.
 - Testes automatizados de backend e frontend, build de produção e validação E2E.
 - Repositório Git versionado.
 
 ## O que ainda não existe
 
-- Agentes autônomos ou execução real de comandos.
-- Conexão funcional com 9Router, Ollama, n8n ou LangGraph.
-- Roteamento automático entre modelos.
+- Agentes autônomos, orquestração entre agentes ou execução real de comandos.
+- Integração com Ollama, IA local, n8n ou LangGraph.
+- Roteamento automático entre modelos — o fallback continua sendo do 9Router.
 - Memória compartilhada funcional.
+- Aprovação humana antes de cada execução.
 - Sistema de permissões completo.
 - Tarefas, prazos, quadro kanban e orçamento por projeto.
 
 > A interface não exibe mais atividades fictícias. Quando não há registros, o HQ mostra
 > estados vazios; a atividade recente lista apenas operações realmente executadas no banco.
+> A conexão com o 9Router é verificada de verdade: quando a verificação falha, o painel
+> mostra "não verificado" em vez de afirmar que está online.
 
 ## Público
 

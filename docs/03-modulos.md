@@ -4,9 +4,10 @@ O Nexus Office é dividido em sete módulos. Cada um tem **uma responsabilidade 
 um conjunto de telas e um contrato claro com os demais. Essa separação evita que o projeto se
 transforme em um monólito difícil de evoluir.
 
-> **Estado atual:** Fase 2 concluída. **Nexus HQ**, **Nexus Projects**, **Nexus Agents** e
-> **Settings** já operam com dados reais da API local. **Nexus Models**, **Nexus Workflows** e
-> **Nexus Memory** continuam como telas informativas, reservadas para as próximas fases.
+> **Estado atual:** Fase 3 concluída. **Nexus HQ**, **Nexus Models**, **Nexus Agents**,
+> **Nexus Executions**, **Nexus Projects** e **Settings** operam com dados reais da API local.
+> **Nexus Workflows** e **Nexus Memory** continuam como telas informativas, reservadas para as
+> próximas fases.
 
 ---
 
@@ -14,15 +15,18 @@ transforme em um monólito difícil de evoluir.
 
 **Responsabilidade:** ser o painel de controle do diretor.
 
-**Implementado na Fase 2:**
+**Implementado na Fase 3:**
 
 - Total de agentes, agentes ativos, total de projetos e projetos em andamento — todos lidos do
   banco via `GET /api/hq/summary`.
+- Contadores de **execuções**: total, bem-sucedidas, com falha e em timeout.
 - Lista dos projetos com status `active`, consultada em `GET /api/projects?status=active`.
+- Lista das **últimas execuções** com agente, status e modelo resolvido.
+- **Estado real do 9Router**, consultado em paralelo e tolerante a falha: quando a verificação
+  falha, o painel diz "não verificado" em vez de inventar um estado.
 - Atividade recente real (`activity_events`), gerada por criação, edição e exclusão de
-  projetos e agentes.
-- Estados vazios elaborados quando não há projetos ou atividade.
-- Referência aos provedores de modelos com status **“não configurado”**, sem simular conexão.
+  projetos e agentes, e por execuções concluídas, falhadas ou interrompidas.
+- Estados vazios elaborados quando não há projetos, execuções ou atividade.
 
 **O que não faz:** não cadastra agentes, não edita projetos, não executa tarefas. É
 **somente leitura** — agrega e apresenta. As ações acontecem nos módulos específicos.
@@ -36,21 +40,22 @@ explica o próximo passo.
 
 **Responsabilidade:** gerenciar o quadro de agentes de IA.
 
-**Implementado na Fase 2:**
+**Implementado na Fase 3:**
 
 - CRUD completo como **configuração persistida**: nome, função/especialidade, descrição,
   modelo preferencial e status (`active`, `paused`, `configuring`).
 - Listagem com busca textual e filtro por status.
 - Detalhes em modal, edição e exclusão com confirmação.
+- **Modelo preferencial escolhido no catálogo real** do 9Router, com opção vazia e opção extra
+  para um valor que não está mais no catálogo — a edição nunca perde um dado válido.
 - Unicidade de nome garantida no serviço e no banco.
 - Cada operação registra um evento real de atividade.
 
-**O que não faz:** **não executa agentes**, não chama modelos, não acessa ferramentas e não
-atribui tarefas. O campo “modelo preferencial” é apenas uma referência textual para fases
-futuras.
+**O que não faz:** o agente não é executado aqui. O **Nexus Executions** usa o modelo
+preferencial do agente como padrão, mas a execução em si acontece no módulo próprio.
 
-**Relações futuras:** consumirá modelos do **Nexus Models**, executará tarefas do
-**Nexus Projects** e participará de fluxos do **Nexus Workflows**.
+**Relações futuras:** consumirá modelos do **Nexus Models** (já implementado), participa de
+fluxos do **Nexus Workflows** e será decomposto em etapas pelo orquestrador.
 
 ---
 
@@ -73,28 +78,55 @@ Previsto para a Fase 4.
 
 ## 4. Nexus Models
 
-**Responsabilidade:** gerenciar o catálogo de modelos e provedores.
+**Responsabilidade:** gerenciar a conexão com o 9Router e o catálogo de modelos.
 
-**Conteúdo previsto:**
+**Implementado na Fase 3:**
 
-- Provedores: 9Router (nuvem), Ollama (local), extensível a outros.
-- Catálogo de modelos: nome, contexto, custo estimado, capacidades.
-- Disponibilidade e latência com verificação real.
-- Estratégia de roteamento e fallback.
+- **Conexão real** com o 9Router: base URL, permissão de acesso remoto e credencial.
+- Chave gravada no **Windows Credential Manager** (ou lida de `NINEROUTER_API_KEY`); a tela
+  nunca a exibe, nem depois de salva.
+- **Teste de conexão** com a configuração já salva, informando latência e total de modelos.
+- **Catálogo real** lido de `GET /v1/models`, com cache local de 5 minutos e atualização
+  manual.
+- Busca por modelo ou provedor, filtro por provedor e destaque para o **Arsenal**, que é
+  identificado como *combo*.
+- Quando o 9Router falha mas existe cache, a tela avisa que o catálogo é antigo em vez de
+  fingir que está atualizado.
 
-**Estado atual:** cartões de referência com status **“não configurado”**. Nenhuma verificação
-de conexão é executada e nenhuma chave é exposta ao frontend. Os dados exibidos vêm de
-`frontend/src/config/providers.ts`, explicitamente marcados como referência.
+**Fora de escopo:** Ollama, IA local, custo estimado e estratégia de fallback — o fallback
+continua sendo do 9Router, e o Nexus não o reimplementa.
 
-**Relações futuras:** fornecerá modelos para **Agents** e **Workflows**.
+**Relações futuras:** fornecerá modelos para **Agents**, **Executions** e **Workflows**.
 
 ---
 
-## 5. Nexus Projects
+## 5. Nexus Executions
+
+**Responsabilidade:** executar tarefas de verdade e registrar o resultado.
+
+**Implementado na Fase 3:**
+
+- Formulário com agente, projeto opcional, modelo e tarefa.
+- **Execução síncrona**: o botão fica bloqueado enquanto o 9Router responde, e a duplicação
+  de envio é impedida.
+- Modelo opcional: em branco, usa o preferencial do agente.
+- Resultado com a resposta real, **modelo solicitado** e **modelo resolvido** lado a lado,
+  uso de tokens e latência.
+- Erros do 9Router apresentados com mensagem sanitizada e código de erro.
+- **Histórico persistido**, com detalhe em modal e recarga após cada execução.
+
+**Fora de escopo:** streaming, retry, fila, aprovação humana e conversa com memória.
+
+**Relações futuras:** consumirá o catálogo do **Nexus Models** e a identidade do **Nexus
+Agents**, e será a base sobre a qual o **Nexus Workflows** orquestra etapas.
+
+---
+
+## 6. Nexus Projects
 
 **Responsabilidade:** organizar o trabalho.
 
-**Implementado na Fase 2:**
+**Implementado na Fase 3 (herdado da Fase 2):**
 
 - CRUD completo de projetos: nome, descrição, status (`planning`, `active`, `on_hold`,
   `completed`) e datas automáticas em UTC.
@@ -110,7 +142,7 @@ aprovações. Previsto para fases seguintes.
 
 ---
 
-## 6. Nexus Memory
+## 7. Nexus Memory
 
 **Responsabilidade:** manter a memória compartilhada do escritório.
 
@@ -126,14 +158,15 @@ aprovações. Previsto para fases seguintes.
 
 ---
 
-## 7. Settings
+## 8. Settings
 
 **Responsabilidade:** configurações gerais da plataforma.
 
-**Implementado na Fase 2:**
+**Implementado na Fase 3:**
 
 - Leitura real de `GET /api/health`, exibindo versão, fase, ambiente e estado do banco.
-- Dependências não configuradas aparecem como **“não configurado”**, nunca como “online”.
+- Estado das dependências honesto: `configured` para os provedores significa "há credencial",
+  não "o serviço respondeu".
 - Referência às variáveis de ambiente de `.env.example`, sem valores sensíveis.
 
 **Conteúdo previsto:** aparência, segurança e permissões, provedores e credenciais,
@@ -143,12 +176,13 @@ comportamento padrão de agentes, exportação/importação de configuração.
 
 ## Matriz de dependências
 
-| Módulo | Consome | Fornece | Estado na Fase 2 |
+| Módulo | Consome | Fornece | Estado na Fase 3 |
 | --- | --- | --- | --- |
-| HQ | Projects, Agents (leitura) | — | funcional com dados reais |
-| Agents | Models, Memory | configurações persistidas | CRUD funcional |
+| HQ | Projects, Agents, Executions, Models (leitura) | — | funcional com dados reais |
+| Agents | Models (catálogo) | configurações persistidas | CRUD funcional |
+| Executions | Agents, Models, 9Router | execuções e histórico | funcional com chamadas reais |
 | Workflows | Agents, Models | automações | informativo |
-| Models | provedores externos | modelos disponíveis | informativo |
+| Models | 9Router | modelos disponíveis | funcional com catálogo real |
 | Projects | Agents, Workflows | projetos | CRUD funcional |
 | Memory | Agents, Workflows | contexto, histórico | informativo |
 | Settings | API de saúde | configuração global | leitura de saúde real |

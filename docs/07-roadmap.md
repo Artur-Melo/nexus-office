@@ -49,21 +49,42 @@ gerenciados de ponta a ponta pela interface; testes automatizados cobrem os flux
 
 ---
 
-## Fase 3 — Primeiro agente funcional e catálogo de modelos
+## Fase 3 — Execução e catálogo de modelos ✅ (concluída)
 
-**Objetivo:** executar uma tarefa simples com aprovação e ler provedores de verdade.
+**Objetivo:** conectar o escritório ao 9Router com segurança, ler o catálogo real de modelos e
+executar uma tarefa de verdade com histórico auditável.
 
-- Catálogo **Nexus Models** com leitura real do 9Router e do Ollama via API.
-- Verificação de saúde (online/offline) sem simulação.
-- Integração LangGraph com grafo mínimo (1 agente, 1 etapa).
-- Contrato de mensagens e estado compartilhado.
-- Execução de completion real (local e nuvem).
-- Medição de tokens e custo por chamada.
-- Registro de execução e orçamento por tarefa.
-- Aprovação humana antes de qualquer escrita.
+- [x] Configuração da integração em `integration_settings`: base URL e permissão de acesso
+      remoto, com validação de loopback.
+- [x] Chave da API no **Windows Credential Manager** (`keyring` / `WinVaultKeyring`), com
+      fallback explícito para `NINEROUTER_API_KEY`.
+- [x] Cliente HTTP centralizado do 9Router, com Bearer, timeout e erros normalizados.
+- [x] `GET /api/integrations/9router/status` com verificação **real** de conexão, sem expor a
+      chave; `PUT .../config` e `POST .../test` para configurar e diagnosticar.
+- [x] Catálogo real em `model_catalog`: normalização de `GET /v1/models`, detecção de combo,
+      cache com TTL de 5 minutos e atualização manual.
+- [x] `GET /api/models` com busca e filtro por provedor; `POST /api/models/refresh`.
+- [x] Tabela `executions` com modelo solicitado e modelo resolvido separados, snapshots de
+      agente e projeto, uso de tokens e latência.
+- [x] `POST /api/executions`: execução síncrona, estado `running` persistido antes da chamada
+      externa, timeout configurável e tratamento de sucesso, falha e timeout.
+- [x] `GET /api/executions` e `GET /api/executions/{id}` para histórico e detalhe.
+- [x] Validação do modelo preferencial do agente contra o catálogo em cache.
+- [x] **Nexus Models** com conexão, configuração, teste e catálogo real.
+- [x] **Nexus Executions** com formulário, resultado e histórico.
+- [x] **Nexus Agents** com seletor de modelo a partir do catálogo real.
+- [x] **Nexus HQ** com contadores de execução, últimas execuções e estado real do 9Router.
+- [x] Testes de backend (58) e frontend (35), typecheck, build e validação E2E com o 9Router
+      real.
+- [x] Documentação atualizada, incluindo este roadmap e o documento de API.
 
-**Critério de saída:** uma tarefa real é executada, auditada e aprovada pelo diretor; o
-catálogo de modelos reflete o estado verdadeiro dos provedores.
+**Fora de escopo (proposital):** Ollama e IA local, integração com Ollama via API,
+orquestração LangGraph, aprovação humana, streaming, retry, fila, workflows visuais, memória
+compartilhada, custo estimado em dinheiro e sistema de permissões.
+
+**Critério de saída atendido:** a integração é real e verificada (424 modelos no catálogo),
+uma tarefa foi executada de verdade pelo 9Router e a execução ficou registrada com modelo
+solicitado, modelo resolvido, uso e latência — sem que o Nexus reimplemente o fallback.
 
 ---
 
@@ -86,8 +107,9 @@ catálogo de modelos reflete o estado verdadeiro dos provedores.
 
 - Delegação supervisor → especialistas.
 - Memória de curto e longo prazo, com escopo e busca.
-- Política de roteamento de modelos com fallback.
 - Painel de custo e economia.
+
+> O fallback de modelos não entra no Nexus: é responsabilidade exclusiva do 9Router.
 
 **Critério de saída:** tarefa decomposta entre dois agentes, com contexto compartilhado.
 
@@ -114,6 +136,7 @@ catálogo de modelos reflete o estado verdadeiro dos provedores.
 - Empacotamento para uso diário (atalho, serviço local).
 - Exportação/importação de configuração.
 - Migração de SQLite para PostgreSQL, se necessário.
+- Custo estimado por chamada, quando o 9Router passar a expor preços por modelo.
 
 ## Regras de avanço
 
