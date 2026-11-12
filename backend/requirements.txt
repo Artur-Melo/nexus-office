@@ -1,7 +1,11 @@
-# Dependências do backend — Fase 1
-# Mantidas no mínimo necessário. LangGraph, SQLAlchemy e clientes de
-# provedores entram apenas nas fases seguintes.
+# Dependências do backend — Fase 2
+# Mantido o mínimo necessário para persistência e API.
+# LangGraph, clientes de provedores e n8n continuam fora desta fase.
 
 fastapi>=0.115,<1.0
 uvicorn>=0.30,<1.0
 python-dotenv>=1.0,<2.0
+
+# Persistência: ORM declarativo com tipagem 2.0 + migrações versionadas.
+SQLAlchemy>=2.0,<2.2
+alembic>=1.13,<2.0

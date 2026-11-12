@@ -33,7 +33,7 @@ if (-not $SkipBackend) {
 
     Write-Host '> Instalando dependências do backend...' -ForegroundColor Blue
     & $venvPython -m pip install --upgrade pip --quiet
-    & $venvPython -m pip install -r (Join-Path $backend 'requirements.txt') --quiet
+    & $venvPython -m pip install -r (Join-Path $backend 'requirements-dev.txt') --quiet
 }
 
 if (-not $SkipFrontend) {

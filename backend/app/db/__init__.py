@@ -1,9 +1,11 @@
-"""Camada de persistência (planejada para a Fase 2).
+"""Camada de infraestrutura de banco de dados.
 
-Contrato arquitetural:
-- Somente esta camada conhece SQL.
-- Serviços conversam com repositórios, nunca com o banco diretamente.
-- SQLite será o motor inicial; a migração futura deve exigir mudanças apenas aqui.
+Organização:
+- `base.py`     — Base declarativa, convenções e timestamps
+- `session.py`  — engine, sessão e dependência do FastAPI
+- `types.py`    — tipos customizados (datetime em UTC)
+- `migrations.py` — execução programática das migrações Alembic
 
-Nada está implementado nesta fase. Nenhum arquivo de banco é criado.
+As consultas SQL ficam nos repositórios (`app/repositories`). Serviços não
+conhecem SQL e a API não conhece o banco.
 """

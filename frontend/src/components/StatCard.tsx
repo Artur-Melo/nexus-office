@@ -1,21 +1,25 @@
-import type { Kpi } from '../data/demo'
+import type { IconName } from './icons'
 import { Icon } from './icons'
 
-/** Cartão de indicador do HQ. O selo "demo" é obrigatório nesta fase. */
-export function StatCard({ kpi }: { kpi: Kpi }) {
+interface StatCardProps {
+  label: string
+  value: number | string
+  hint: string
+  icon: IconName
+}
+
+/** Indicador do HQ. Recebe apenas valores reais vindos da API. */
+export function StatCard({ label, value, hint, icon }: StatCardProps) {
   return (
     <article className="stat-card">
       <div className="stat-card__top">
         <span className="stat-card__icon">
-          <Icon name={kpi.icon} size={18} />
-        </span>
-        <span className="tag tag--demo" title="Valor ilustrativo">
-          demo
+          <Icon name={icon} size={18} />
         </span>
       </div>
-      <p className="stat-card__value">{kpi.value}</p>
-      <p className="stat-card__label">{kpi.label}</p>
-      <p className="stat-card__hint">{kpi.hint}</p>
+      <p className="stat-card__value">{value}</p>
+      <p className="stat-card__label">{label}</p>
+      <p className="stat-card__hint">{hint}</p>
     </article>
   )
 }

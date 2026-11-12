@@ -1,7 +1,7 @@
 """Ponto de entrada da API do Nexus Office.
 
-Fase 1: apenas saúde da aplicação e metadados. Não há banco, agentes,
-integração com modelos ou execução de ferramentas.
+Fase 2: persistência real de projetos, agentes e atividade. Continua sem
+execução de agentes, sem integração com modelos e sem orquestração.
 
 Executar a partir de `backend/`:
     uvicorn app.main:app --reload --port 8000
@@ -9,45 +9,76 @@ Executar a partir de `backend/`:
 
 from __future__ import annotations
 
+import logging
+from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.errors import register_exception_handlers
 from app.api.router import api_router
 from app.core.config import get_settings
+from app.db.migrations import upgrade_to_head
 
+logger = logging.getLogger(__name__)
 settings = get_settings()
 
-app = FastAPI(
-    title=settings.app_name,
-    version=settings.version,
-    description=(
-        "Esqueleto da API do Nexus Office. Nenhuma integração está ativa nesta fase: "
-        "os endpoints apenas reportam o estado da própria aplicação."
-    ),
-    docs_url="/docs",
-    redoc_url=None,
-)
 
-# CORS restrito às origens locais do frontend. Sem credenciais compartilhadas.
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=list(settings.cors_origins),
-    allow_credentials=False,
-    allow_methods=["GET"],
-    allow_headers=["*"],
-)
+def create_app(*, run_migrations: bool = True) -> FastAPI:
+    """Cria a aplicação.
 
-app.include_router(api_router, prefix="/api")
+    `run_migrations=False` é usado pelos testes para não tocar no banco real;
+    a estrutura de teste é criada em memória pelo próprio fixture.
+    """
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        if run_migrations:
+            upgrade_to_head()
+        else:
+            logger.info("Migrações automáticas desativadas (ambiente de teste).")
+        yield
+
+    application = FastAPI(
+        title=settings.app_name,
+        version=settings.version,
+        description=(
+            "API local do Nexus Office. Gerencia projetos e agentes como configurações "
+            "persistidas. Nenhum agente é executado e nenhum modelo é chamado nesta fase."
+        ),
+        docs_url="/docs",
+        redoc_url=None,
+        lifespan=lifespan,
+    )
+
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(settings.cors_origins),
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["*"],
+    )
+
+    register_exception_handlers(application)
+    application.include_router(api_router, prefix="/api")
+
+    @application.get("/", include_in_schema=False)
+    def root() -> dict[str, str]:
+        return {
+            "name": settings.app_name,
+            "version": settings.version,
+            "docs": "/docs",
+            "health": "/api/health",
+            "hq": "/api/hq/summary",
+            "projects": "/api/projects",
+            "agents": "/api/agents",
+        }
+
+    return application
 
 
-@app.get("/", include_in_schema=False)
-def root() -> dict[str, str]:
-    return {
-        "name": settings.app_name,
-        "version": settings.version,
-        "docs": "/docs",
-        "health": "/api/health",
-    }
+app = create_app()
 
 
 if __name__ == "__main__":  # pragma: no cover - conveniência local

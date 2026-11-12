@@ -1,0 +1,7 @@
+# Dependências apenas para desenvolvimento e testes.
+# Instalar com: pip install -r requirements-dev.txt
+
+-r requirements.txt
+
+pytest>=8.0,<10.0
+httpx>=0.27,<1.0

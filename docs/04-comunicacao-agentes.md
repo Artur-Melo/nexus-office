@@ -1,6 +1,8 @@
 # 04 — Estratégia futura de comunicação entre agentes
 
-> Este documento descreve a **estratégia planejada**. Nada aqui está implementado na Fase 1.
+> Este documento descreve a **estratégia planejada** para as próximas fases. Nada aqui está
+> implementado na Fase 2: os agentes são apenas configurações persistidas e não executam
+> tarefas, não conversam entre si e não chamam modelos.
 
 ## O problema
 

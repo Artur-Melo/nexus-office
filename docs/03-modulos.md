@@ -4,8 +4,9 @@ O Nexus Office é dividido em sete módulos. Cada um tem **uma responsabilidade 
 um conjunto de telas e um contrato claro com os demais. Essa separação evita que o projeto se
 transforme em um monólito difícil de evoluir.
 
-> Os módulos abaixo estão **planejados**. Na Fase 1 existem apenas o painel do Nexus HQ e
-> telas iniciais (estados vazios) dos demais.
+> **Estado atual:** Fase 2 concluída. **Nexus HQ**, **Nexus Projects**, **Nexus Agents** e
+> **Settings** já operam com dados reais da API local. **Nexus Models**, **Nexus Workflows** e
+> **Nexus Memory** continuam como telas informativas, reservadas para as próximas fases.
 
 ---
 
@@ -13,19 +14,21 @@ transforme em um monólito difícil de evoluir.
 
 **Responsabilidade:** ser o painel de controle do diretor.
 
-**Conteúdo previsto:**
+**Implementado na Fase 2:**
 
-- Visão geral das atividades do escritório.
-- Tarefas em andamento e sua situação.
-- Indicadores gerais (agentes, tarefas, workflows, consumo).
-- Atividade recente dos agentes.
-- Estado dos provedores de IA.
-- Acesso rápido aos demais módulos.
+- Total de agentes, agentes ativos, total de projetos e projetos em andamento — todos lidos do
+  banco via `GET /api/hq/summary`.
+- Lista dos projetos com status `active`, consultada em `GET /api/projects?status=active`.
+- Atividade recente real (`activity_events`), gerada por criação, edição e exclusão de
+  projetos e agentes.
+- Estados vazios elaborados quando não há projetos ou atividade.
+- Referência aos provedores de modelos com status **“não configurado”**, sem simular conexão.
 
-**O que não faz:** não cadastra agentes, não edita workflows, não executa tarefas. É
-**somente leitura** — agrega e apresenta.
+**O que não faz:** não cadastra agentes, não edita projetos, não executa tarefas. É
+**somente leitura** — agrega e apresenta. As ações acontecem nos módulos específicos.
 
-**Estado na Fase 1:** protótipo visual completo com dados de demonstração sinalizados.
+**Importante:** nenhuma atividade é inventada. Se o banco está vazio, o painel mostra zero e
+explica o próximo passo.
 
 ---
 
@@ -33,19 +36,21 @@ transforme em um monólito difícil de evoluir.
 
 **Responsabilidade:** gerenciar o quadro de agentes de IA.
 
-**Conteúdo previsto:**
+**Implementado na Fase 2:**
 
-- Cadastro de agentes: nome, função, descrição, ícone.
-- Configuração: modelo preferido, provedor, temperatura, limite de tokens.
-- Ferramentas permitidas (arquivos, web, código, planilhas).
-- Escopo e nível de autonomia.
-- Acompanhamento: tarefas atribuídas, histórico, desempenho.
-- Ativar/desativar agentes.
+- CRUD completo como **configuração persistida**: nome, função/especialidade, descrição,
+  modelo preferencial e status (`active`, `paused`, `configuring`).
+- Listagem com busca textual e filtro por status.
+- Detalhes em modal, edição e exclusão com confirmação.
+- Unicidade de nome garantida no serviço e no banco.
+- Cada operação registra um evento real de atividade.
 
-**Relações:** consome modelos do **Nexus Models**, executa tarefas do **Nexus Projects**,
-participa de fluxos do **Nexus Workflows** e lê/escreve no **Nexus Memory**.
+**O que não faz:** **não executa agentes**, não chama modelos, não acessa ferramentas e não
+atribui tarefas. O campo “modelo preferencial” é apenas uma referência textual para fases
+futuras.
 
-**Estado na Fase 1:** estado vazio com descrição do cadastro futuro.
+**Relações futuras:** consumirá modelos do **Nexus Models**, executará tarefas do
+**Nexus Projects** e participará de fluxos do **Nexus Workflows**.
 
 ---
 
@@ -61,11 +66,8 @@ participa de fluxos do **Nexus Workflows** e lê/escreve no **Nexus Memory**.
 - Execução, histórico e diagnóstico de falhas.
 - Versionamento de fluxos.
 
-**Relações:** orquestra **Agents**, usa **Models**, persiste resultados em **Projects** e
-**Memory**.
-
-**Estado na Fase 1:** tela inicial explicando o editor; **nenhuma** integração com React Flow
-ou n8n.
+**Estado atual:** tela informativa. Nenhuma integração com React Flow, n8n ou execução.
+Previsto para a Fase 4.
 
 ---
 
@@ -77,14 +79,14 @@ ou n8n.
 
 - Provedores: 9Router (nuvem), Ollama (local), extensível a outros.
 - Catálogo de modelos: nome, contexto, custo estimado, capacidades.
-- Disponibilidade e latência (verificação real, quando implementado).
-- Preferências por função de agente.
+- Disponibilidade e latência com verificação real.
 - Estratégia de roteamento e fallback.
 
-**Relações:** fornece modelos para **Agents** e **Workflows**; nunca expõe chaves ao frontend.
+**Estado atual:** cartões de referência com status **“não configurado”**. Nenhuma verificação
+de conexão é executada e nenhuma chave é exposta ao frontend. Os dados exibidos vêm de
+`frontend/src/config/providers.ts`, explicitamente marcados como referência.
 
-**Estado na Fase 1:** cartões de provedores com status **“não configurado”** e campos
-planejados. Nenhuma verificação de conexão é executada.
+**Relações futuras:** fornecerá modelos para **Agents** e **Workflows**.
 
 ---
 
@@ -92,18 +94,19 @@ planejados. Nenhuma verificação de conexão é executada.
 
 **Responsabilidade:** organizar o trabalho.
 
-**Conteúdo previsto:**
+**Implementado na Fase 2:**
 
-- Projetos com nome, descrição, objetivo e prazo.
-- Tarefas com prioridade, responsável (agente), status e dependências.
-- Visões em lista e em quadro (kanban).
-- Histórico de execução e artefatos gerados.
-- Aprovações do diretor.
+- CRUD completo de projetos: nome, descrição, status (`planning`, `active`, `on_hold`,
+  `completed`) e datas automáticas em UTC.
+- Listagem com busca textual, filtro por status e estados de carregamento/erro/vazio.
+- Detalhes, edição e exclusão com confirmação.
+- Unicidade de nome garantida no serviço e no banco.
+- Cada operação registra um evento real de atividade.
 
-**Relações:** origem das tarefas executadas por **Agents** e **Workflows**; resultados
-registrados em **Memory**.
+**Ainda não implementado:** tarefas, prioridades, prazos, kanban, dependências, artefatos e
+aprovações. Previsto para fases seguintes.
 
-**Estado na Fase 1:** estado vazio com prévia da estrutura de tarefas.
+**Relações futuras:** será a origem das tarefas executadas por **Agents** e **Workflows**.
 
 ---
 
@@ -119,9 +122,7 @@ registrados em **Memory**.
 - Busca semântica e por palavras-chave.
 - Revisão, edição e expurgo pelo usuário (memória é dado sensível).
 
-**Relações:** alimentada por **Agents** e **Workflows**; consultada antes de novas tarefas.
-
-**Estado na Fase 1:** estado vazio com explicação dos tipos de memória.
+**Estado atual:** tela informativa, sem persistência. Previsto para a Fase 5.
 
 ---
 
@@ -129,32 +130,28 @@ registrados em **Memory**.
 
 **Responsabilidade:** configurações gerais da plataforma.
 
-**Conteúdo previsto:**
+**Implementado na Fase 2:**
 
-- Aparência (tema, densidade, idioma).
-- Segurança e permissões (aprovações, limites, auditoria).
-- Provedores e credenciais (referências, nunca valores expostos).
-- Comportamento padrão de agentes.
-- Exportação/importação de configuração.
+- Leitura real de `GET /api/health`, exibindo versão, fase, ambiente e estado do banco.
+- Dependências não configuradas aparecem como **“não configurado”**, nunca como “online”.
+- Referência às variáveis de ambiente de `.env.example`, sem valores sensíveis.
 
-**Relações:** transversal a todos os módulos.
-
-**Estado na Fase 1:** tela informativa somente leitura, apontando as variáveis de ambiente
-previstas em `.env.example`.
+**Conteúdo previsto:** aparência, segurança e permissões, provedores e credenciais,
+comportamento padrão de agentes, exportação/importação de configuração.
 
 ---
 
 ## Matriz de dependências
 
-| Módulo | Consome | Fornece |
-| --- | --- | --- |
-| HQ | todos (leitura) | — |
-| Agents | Models, Memory | tarefas, resultados |
-| Workflows | Agents, Models | automações |
-| Models | provedores externos | modelos disponíveis |
-| Projects | Agents, Workflows | tarefas, projetos |
-| Memory | Agents, Workflows | contexto, histórico |
-| Settings | — | configuração global |
+| Módulo | Consome | Fornece | Estado na Fase 2 |
+| --- | --- | --- | --- |
+| HQ | Projects, Agents (leitura) | — | funcional com dados reais |
+| Agents | Models, Memory | configurações persistidas | CRUD funcional |
+| Workflows | Agents, Models | automações | informativo |
+| Models | provedores externos | modelos disponíveis | informativo |
+| Projects | Agents, Workflows | projetos | CRUD funcional |
+| Memory | Agents, Workflows | contexto, histórico | informativo |
+| Settings | API de saúde | configuração global | leitura de saúde real |
 
 A regra de ouro: **dependências apontam para baixo em abstração**. O HQ conhece os módulos;
 os módulos não conhecem o HQ.

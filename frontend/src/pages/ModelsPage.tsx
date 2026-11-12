@@ -1,8 +1,10 @@
 import { Badge, Card, CardHeader, PageHeader } from '../components/ui'
 import { Icon } from '../components/icons'
-import { DEMO_NOTICE, PROVIDERS } from '../data/demo'
+import { PROVIDER_REFERENCES } from '../config/providers'
 
-const MODEL_PROVIDERS = PROVIDERS.filter((provider) => provider.id === '9router' || provider.id === 'ollama')
+const MODEL_PROVIDERS = PROVIDER_REFERENCES.filter(
+  (provider) => provider.id === '9router' || provider.id === 'ollama',
+)
 
 const ENV_HINTS: Record<string, string> = {
   '9router': 'NINEROUTER_BASE_URL · NINEROUTER_API_KEY',
@@ -23,7 +25,7 @@ export function ModelsPage() {
         eyebrow="Nexus Models"
         title="Provedores e catálogo"
         description="Onde modelos locais e na nuvem serão descobertos, comparados e escolhidos."
-        badge={<Badge tone="violet">Planejado · Fase 2</Badge>}
+        badge={<Badge tone="violet">Planejado · Fase 3</Badge>}
       />
 
       <div className="notice" role="status">
@@ -32,7 +34,7 @@ export function ModelsPage() {
         </span>
         <p>
           <strong>Nenhuma verificação foi executada.</strong> Os estados abaixo são declarações do
-          planejamento, não o resultado de uma conexão. {DEMO_NOTICE}
+          planejamento, não o resultado de uma conexão. Nenhuma credencial está configurada.
         </p>
       </div>
 
@@ -47,7 +49,7 @@ export function ModelsPage() {
                 <span className="provider-card__icon">
                   <Icon name={provider.icon} size={20} />
                 </span>
-                <Badge tone={provider.state === 'planned' ? 'violet' : 'warning'}>{provider.stateLabel}</Badge>
+                <Badge tone="muted">{provider.stateLabel}</Badge>
               </div>
               <h3 className="provider-card__title">{provider.name}</h3>
               <p className="provider-card__kind">{provider.kind}</p>

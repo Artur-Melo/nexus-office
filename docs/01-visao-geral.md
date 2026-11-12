@@ -42,13 +42,17 @@ Os objetivos práticos são:
   Settings) tem fronteiras claras e se comunica por contratos definidos.
 - **Simplicidade extensível.** Poucas dependências, código legível, pontos de extensão óbvios.
 
-## O que já existe (Fase 1)
+## O que já existe (Fases 1 e 2)
 
 - Estrutura de repositório para frontend, backend, documentação e scripts.
-- Documentação de arquitetura, módulos, comunicação, modelos, segurança e roadmap.
-- Protótipo visual navegável do **Nexus HQ** com estados iniciais dos demais módulos.
-- Esqueleto de API Python com endpoint de saúde.
-- Repositório Git inicializado e versionado.
+- Documentação de arquitetura, módulos, comunicação, modelos, segurança, API e roadmap.
+- Interface navegável do **Nexus HQ**, com identidade visual consolidada.
+- Banco **SQLite local** com migrações versionadas e criação automática no startup.
+- **CRUD real de projetos** e **cadastro real de agentes** (como configurações persistidas).
+- **Nexus HQ lendo dados reais**: contadores e atividade recente vêm do banco.
+- Cliente HTTP centralizado no frontend, com tipagem, estados de carregamento, erro e vazio.
+- Testes automatizados de backend e frontend, build de produção e validação E2E.
+- Repositório Git versionado.
 
 ## O que ainda não existe
 
@@ -57,10 +61,10 @@ Os objetivos práticos são:
 - Roteamento automático entre modelos.
 - Memória compartilhada funcional.
 - Sistema de permissões completo.
-- Banco de dados em uso (SQLite está previsto, não implementado).
+- Tarefas, prazos, quadro kanban e orçamento por projeto.
 
-> A interface apresenta números e atividades **de demonstração**, sinalizados na tela.
-> Eles servem para validar hierarquia visual e layout, não para representar dados reais.
+> A interface não exibe mais atividades fictícias. Quando não há registros, o HQ mostra
+> estados vazios; a atividade recente lista apenas operações realmente executadas no banco.
 
 ## Público
 

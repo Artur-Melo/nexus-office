@@ -10,10 +10,10 @@ quando a anterior está validada.
 - [x] Repositório em `D:\MultiIA\nexus-office` com Git na branch `main`.
 - [x] Estrutura `frontend/`, `backend/`, `docs/`, `scripts/`.
 - [x] `.gitignore`, `.env.example` e README.
-- [x] Documentação: visão geral, arquitetura, módulos, comunicação, modelos, segurança, roadmap.
-- [x] Protótipo do **Nexus HQ** (sidebar, boas-vindas, indicadores, tarefas, atividades,
-      provedores, acesso aos módulos).
-- [x] Telas iniciais dos demais módulos (estados vazios elaborados).
+- [x] Documentação inicial: visão geral, arquitetura, módulos, comunicação, modelos,
+      segurança, roadmap.
+- [x] Protótipo do **Nexus HQ** (sidebar, boas-vindas, indicadores, atividades, provedores).
+- [x] Telas iniciais dos demais módulos com estados vazios elaborados.
 - [x] Esqueleto de API com endpoint de saúde.
 - [x] Build, verificação de tipos e revisão de segurança.
 - [x] Repositório privado no GitHub.
@@ -22,33 +22,48 @@ quando a anterior está validada.
 
 ---
 
-## Fase 2 — Persistência e catálogo de modelos
+## Fase 2 — Persistência e dados reais ✅ (concluída)
 
-**Objetivo:** dados reais e leitura honesta dos provedores.
+**Objetivo:** transformar o protótipo em aplicação funcional com banco local, API integrada e
+CRUD real de projetos e agentes.
 
-- Banco SQLite com migrações e camada de repositórios.
-- CRUD de agentes (sem execução): nome, função, modelo preferido, ferramentas.
-- CRUD de projetos e tarefas.
-- Nexus Models: listar modelos do 9Router e do Ollama via API.
-- Verificação de saúde real (online/offline), sem simulação.
-- Medição de tokens e custo por chamada.
-- Endpoint `/api/health` conectado ao frontend.
+- [x] SQLite local em `data/nexus.db`, criado automaticamente no startup.
+- [x] SQLAlchemy 2.x com camada de repositórios e migrações Alembic versionadas.
+- [x] Modelos `projects`, `agents` e `activity_events`, datas em UTC.
+- [x] CRUD de **projetos**: listar, criar, detalhar, editar e excluir com confirmação.
+- [x] CRUD de **agentes** como configuração persistida (sem execução).
+- [x] Busca textual e filtro por status nas duas listas.
+- [x] Validação no backend, unicidade de nome e erros padronizados.
+- [x] Nexus HQ com contadores e atividade real, sem dados inventados.
+- [x] Cliente HTTP centralizado no frontend, tipagem, loading, erro, vazio e toasts.
+- [x] Settings consumindo o health real da API.
+- [x] Testes de backend (18) e frontend (20), typecheck, build e validação E2E.
+- [x] Documentação atualizada, incluindo este roadmap e o documento de API.
 
-**Critério de saída:** o HQ mostra dados reais do banco; provedores exibem status verdadeiro.
+**Fora de escopo (proposital):** execução de agentes, catálogo funcional de modelos,
+orquestração, workflows visuais, memória e sistema de permissões. O catálogo de modelos foi
+replanejado para a Fase 3, pois exige integração real com provedores.
+
+**Critério de saída atendido:** o HQ mostra dados reais do banco; projetos e agentes são
+gerenciados de ponta a ponta pela interface; testes automatizados cobrem os fluxos principais.
 
 ---
 
-## Fase 3 — Primeiro agente funcional
+## Fase 3 — Primeiro agente funcional e catálogo de modelos
 
-**Objetivo:** executar uma tarefa simples com aprovação.
+**Objetivo:** executar uma tarefa simples com aprovação e ler provedores de verdade.
 
+- Catálogo **Nexus Models** com leitura real do 9Router e do Ollama via API.
+- Verificação de saúde (online/offline) sem simulação.
 - Integração LangGraph com grafo mínimo (1 agente, 1 etapa).
 - Contrato de mensagens e estado compartilhado.
 - Execução de completion real (local e nuvem).
+- Medição de tokens e custo por chamada.
 - Registro de execução e orçamento por tarefa.
 - Aprovação humana antes de qualquer escrita.
 
-**Critério de saída:** uma tarefa real é executada, auditada e aprovada pelo diretor.
+**Critério de saída:** uma tarefa real é executada, auditada e aprovada pelo diretor; o
+catálogo de modelos reflete o estado verdadeiro dos provedores.
 
 ---
 
@@ -94,7 +109,8 @@ quando a anterior está validada.
 ## Backlog contínuo
 
 - Acessibilidade (teclado, contraste, leitores de tela).
-- Testes automatizados de frontend e backend.
+- Ampliação contínua dos testes automatizados.
+- Tarefas e prazos dentro de projetos.
 - Empacotamento para uso diário (atalho, serviço local).
 - Exportação/importação de configuração.
 - Migração de SQLite para PostgreSQL, se necessário.

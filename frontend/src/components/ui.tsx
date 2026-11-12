@@ -113,7 +113,7 @@ export function PageHeader({ eyebrow, title, description, badge, actions }: Page
 /* ------------------------------------------------------------------ */
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'ghost'
+  variant?: 'primary' | 'ghost' | 'danger'
   icon?: ReactNode
 }
 

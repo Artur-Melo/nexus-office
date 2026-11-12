@@ -1,6 +1,8 @@
 # 05 — Estratégia de modelos locais e na nuvem
 
-> Documento de **planejamento**. Nenhuma integração está ativa na Fase 1.
+> Documento de **planejamento**. Nenhuma integração está ativa na Fase 2: o campo
+> “modelo preferencial” dos agentes é apenas uma referência textual e nenhuma chamada é feita
+> ao 9Router ou ao Ollama. O catálogo funcional de modelos está previsto para a Fase 3.
 
 ## Objetivo
 

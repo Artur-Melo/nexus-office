@@ -61,11 +61,11 @@ export function Sidebar({ path, open, onClose }: SidebarProps) {
         <div className="sidebar__status">
           <span className="sidebar__status-dot" aria-hidden="true" />
           <div className="sidebar__status-text">
-            <strong>Modo demonstração</strong>
-            <span>Sem integrações ativas</span>
+            <strong>Dados locais ativos</strong>
+            <span>SQLite · API em 127.0.0.1</span>
           </div>
         </div>
-        <p className="sidebar__meta">v0.1.0 · Fase 1 — Fundação</p>
+        <p className="sidebar__meta">v0.2.0 · Fase 2 — Persistência</p>
       </div>
     </aside>
   )

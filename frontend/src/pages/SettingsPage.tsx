@@ -1,16 +1,35 @@
-import { Badge, Card, CardHeader, InfoRow, PageHeader } from '../components/ui'
+import { Badge, Button, Card, CardHeader, InfoRow, PageHeader } from '../components/ui'
 import { Icon } from '../components/icons'
-
-const apiBase = import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000 (padrão)'
+import { useApiQuery } from '../hooks/useApiQuery'
+import { getApiBaseUrl, systemApi } from '../lib/api'
 
 export function SettingsPage() {
+  const { data, loading, error, reload } = useApiQuery(() => systemApi.health(), [])
+
+  const statusBadge = loading && !data ? (
+    <Badge tone="muted">Verificando…</Badge>
+  ) : error ? (
+    <Badge tone="warning" dot>
+      API indisponível
+    </Badge>
+  ) : (
+    <Badge tone="success" dot>
+      API local operacional
+    </Badge>
+  )
+
   return (
     <div className="page">
       <PageHeader
         eyebrow="Settings"
         title="Configurações gerais"
-        description="Referência do ambiente atual. Nesta fase, a tela é somente leitura."
-        badge={<Badge tone="violet">Somente leitura</Badge>}
+        description="Referência do ambiente atual, com o estado real da API local. A tela é somente leitura."
+        badge={statusBadge}
+        actions={
+          <Button onClick={reload} icon={<Icon name="activity" size={15} />}>
+            Verificar novamente
+          </Button>
+        }
       />
 
       <div className="notice" role="status">
@@ -24,29 +43,94 @@ export function SettingsPage() {
         </p>
       </div>
 
+      {error ? (
+        <Card className="error-state">
+          <span className="error-state__icon">
+            <Icon name="shield" size={22} />
+          </span>
+          <div>
+            <h2 className="error-state__title">Não foi possível consultar a API</h2>
+            <p className="error-state__text">{error}</p>
+          </div>
+          <Button variant="primary" onClick={reload}>
+            Tentar novamente
+          </Button>
+        </Card>
+      ) : null}
+
       <div className="settings-grid">
         <Card>
           <CardHeader title="Aplicação" description="Identidade e estado da instalação" />
-          <InfoRow label="Nome" value="Nexus Office" />
-          <InfoRow label="Versão" value={<code>0.1.0</code>} hint="Fase 1 — Fundação" />
+          <InfoRow label="Serviço" value={data?.service ?? 'Nexus Office API'} />
+          <InfoRow
+            label="Versão"
+            value={<code>{data?.version ?? '—'}</code>}
+            hint={data?.phase ?? 'Consultando a API'}
+          />
           <InfoRow label="Idioma" value="Português (Brasil)" />
-          <InfoRow label="Modo de dados" value={<Badge tone="warning">Demonstração</Badge>} />
+          <InfoRow
+            label="Ambiente"
+            value={<code>{data?.environment ?? '—'}</code>}
+            hint="Definido por NEXUS_ENV"
+          />
+          <InfoRow
+            label="Modo de dados"
+            value={
+              data ? (
+                data.demo_mode ? (
+                  <Badge tone="warning">Demonstração</Badge>
+                ) : (
+                  <Badge tone="success">Dados reais (SQLite)</Badge>
+                )
+              ) : (
+                '—'
+              )
+            }
+          />
         </Card>
 
         <Card>
-          <CardHeader title="API local" description="Endereço previsto para o backend Python" />
-          <InfoRow label="URL base" value={<code>{apiBase}</code>} />
+          <CardHeader title="API local" description="Endereço consumido pelo frontend" />
+          <InfoRow label="URL base" value={<code>{getApiBaseUrl()}</code>} />
           <InfoRow label="Bind padrão" value={<code>127.0.0.1:8000</code>} hint="Apenas loopback" />
           <InfoRow label="Documentação" value={<code>/docs</code>} hint="Swagger, quando ativo" />
-          <InfoRow label="Consumo" value="Não iniciado" hint="Frontend ainda não chama a API" />
+          <InfoRow
+            label="Banco de dados"
+            value={
+              data ? (
+                <Badge
+                  tone={data.dependencies.database === 'ok' ? 'success' : 'warning'}
+                  dot
+                >
+                  {data.dependencies.database === 'ok' ? 'Conectado' : 'Com falha'}
+                </Badge>
+              ) : (
+                '—'
+              )
+            }
+            hint="Verificado com SELECT 1"
+          />
+          <InfoRow
+            label="Consumo"
+            value={
+              data ? (
+                <Badge tone="success">Ativo</Badge>
+              ) : error ? (
+                <Badge tone="warning">Indisponível</Badge>
+              ) : (
+                'Consultando…'
+              )
+            }
+          />
         </Card>
 
         <Card>
-          <CardHeader title="Segurança" description="Práticas aplicadas desde a fundação" />
+          <CardHeader title="Segurança" description="Práticas aplicadas nesta fase" />
           <InfoRow label="Credenciais" value={<Badge tone="muted">Não configuradas</Badge>} />
           <InfoRow label="Segredos no Git" value={<Badge tone="success">Nenhum</Badge>} />
           <InfoRow label="Arquivo de ambiente" value={<code>.env</code>} hint="Ignorado pelo Git" />
           <InfoRow label="Telemetria" value="Nenhuma" />
+          <InfoRow label="Origem permitida" value="Loopback (127.0.0.1)" hint="CORS restrito" />
         </Card>
 
         <Card>
@@ -70,11 +154,12 @@ export function SettingsPage() {
               <li><code>NEXUS_ENV</code></li>
               <li><code>NEXUS_HOST</code></li>
               <li><code>NEXUS_PORT</code></li>
+              <li><code>NEXUS_CORS_ORIGINS</code></li>
               <li><code>NEXUS_DATABASE_URL</code></li>
             </ul>
           </div>
           <div className="env-block">
-            <p className="env-block__title">Provedores</p>
+            <p className="env-block__title">Provedores (fases futuras)</p>
             <ul className="env-list">
               <li><code>NINEROUTER_BASE_URL</code></li>
               <li><code>NINEROUTER_API_KEY</code></li>
@@ -86,7 +171,6 @@ export function SettingsPage() {
             <p className="env-block__title">Frontend</p>
             <ul className="env-list">
               <li><code>VITE_API_BASE_URL</code></li>
-              <li><code>VITE_DEMO_MODE</code></li>
             </ul>
           </div>
         </div>

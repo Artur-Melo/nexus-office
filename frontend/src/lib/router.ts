@@ -11,7 +11,7 @@ function readPath(): string {
 /**
  * Roteador mínimo baseado em hash.
  *
- * Decisão: a Fase 1 tem telas estáticas e não precisa de parâmetros de rota.
+ * Decisão: as telas atuais não precisam de parâmetros de rota.
  * Um roteador por hash evita dependência extra e funciona em hospedagem estática.
  * Se o projeto exigir rotas aninhadas ou parâmetros, substituir aqui por
  * react-router-dom mantendo a mesma assinatura de `useRoute`.

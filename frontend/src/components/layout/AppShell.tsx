@@ -56,8 +56,8 @@ export function AppShell({ path, children }: AppShellProps) {
           {children}
         </main>
         <footer className="app-footer">
-          <span>Nexus Office · Fase 1 — Fundação</span>
-          <span>Interface local · nenhum dado sai da máquina</span>
+          <span>Nexus Office · v0.2.0 · Fase 2 — Persistência</span>
+          <span>Interface local · dados salvos em SQLite</span>
         </footer>
       </div>
     </div>

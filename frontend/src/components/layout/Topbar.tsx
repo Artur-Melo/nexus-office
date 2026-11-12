@@ -34,8 +34,8 @@ export function Topbar({ pageLabel, onMenu }: TopbarProps) {
           <kbd className="search-trigger__kbd">em breve</kbd>
         </button>
 
-        <Badge tone="muted" dot className="topbar__env">
-          Ambiente local
+        <Badge tone="success" dot className="topbar__env">
+          API local
         </Badge>
 
         <div className="topbar__user" title="Sessão local do diretor">

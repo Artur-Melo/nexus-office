@@ -1,7 +1,7 @@
 # 06 — Segurança e permissões
 
-> Estratégia planejada. Na Fase 1, a superfície de risco é mínima: não há execução, rede ou
-> banco de dados.
+> Estratégia planejada para as próximas fases. Na Fase 2 já existe API local e banco SQLite,
+> mas não há execução de agentes, chamadas a provedores, ferramentas ou efeitos externos.
 
 ## Princípios
 
@@ -42,8 +42,8 @@ está desabilitada.
 | 2 — Aplicar com aprovação | executa após confirmação | escrever arquivo no projeto |
 | 3 — Autônomo supervisionado | executa e reporta; limites rígidos | organizar tarefas internas |
 
-A Fase 1 opera no **nível 0** (e nem isso: a interface é estática). Níveis 2 e 3 exigem
-auditoria e orçamento implementados.
+A Fase 2 opera no **nível 0**: cadastra configurações, mas não executa nada. Níveis 2 e 3
+exigem auditoria e orçamento implementados.
 
 ## Aprovações
 
@@ -76,8 +76,8 @@ fosse incluída.
 
 | Fase | Superfície | Controle |
 | --- | --- | --- |
-| 1 (atual) | arquivos locais, dependências npm/pip | revisão de dependências, `.gitignore` |
-| 2 | API local | bind em `127.0.0.1`, CORS restrito, validação de entrada |
+| 1 (concluída) | arquivos locais, dependências npm/pip | revisão de dependências, `.gitignore` |
+| 2 (atual) | API local e banco SQLite | bind em `127.0.0.1`, CORS restrito, validação de entrada, erros sanitizados |
 | 3 | chamadas a provedores | chaves em `.env`, timeouts, tratamento de erro |
 | 4 | execução de ferramentas | permissões declarativas, sandbox, aprovação |
 | 5 | integrações externas (n8n) | tokens com escopo mínimo, webhooks autenticados |
