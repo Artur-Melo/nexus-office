@@ -1,7 +1,7 @@
 """Ponto de entrada da API do Nexus Office.
 
-Fase 2: persistência real de projetos, agentes e atividade. Continua sem
-execução de agentes, sem integração com modelos e sem orquestração.
+Fase 3: integração real com o 9Router. A configuração, a credencial e o
+diagnóstico de conexão ficam no backend; o frontend nunca recebe a chave.
 
 Executar a partir de `backend/`:
     uvicorn app.main:app --reload --port 8000
@@ -45,7 +45,7 @@ def create_app(*, run_migrations: bool = True) -> FastAPI:
         version=settings.version,
         description=(
             "API local do Nexus Office. Gerencia projetos e agentes como configurações "
-            "persistidas. Nenhum agente é executado e nenhum modelo é chamado nesta fase."
+            "persistidas e integra o 9Router de forma segura, sempre pelo backend."
         ),
         docs_url="/docs",
         redoc_url=None,
@@ -56,7 +56,7 @@ def create_app(*, run_migrations: bool = True) -> FastAPI:
         CORSMiddleware,
         allow_origins=list(settings.cors_origins),
         allow_credentials=False,
-        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["*"],
     )
 
@@ -73,6 +73,7 @@ def create_app(*, run_migrations: bool = True) -> FastAPI:
             "hq": "/api/hq/summary",
             "projects": "/api/projects",
             "agents": "/api/agents",
+            "integration": "/api/integrations/9router/status",
         }
 
     return application

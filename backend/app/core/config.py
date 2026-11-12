@@ -27,6 +27,22 @@ load_dotenv(BACKEND_ROOT / ".env", override=False)
 def _split_origins(raw: str) -> tuple[str, ...]:
     return tuple(origin.strip() for origin in raw.split(",") if origin.strip())
 
+def _as_bool(raw: str, default: bool = False) -> bool:
+    value = raw.strip().lower()
+    if value in {"1", "true", "yes", "on"}:
+        return True
+    if value in {"0", "false", "no", "off"}:
+        return False
+    return default
+
+
+def _timeout_seconds(raw: str) -> float:
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        return 120.0
+    return min(300.0, max(1.0, value))
+
 
 def _resolve_sqlite_url(raw: str) -> str:
     """Converte caminhos SQLite relativos em absolutos, ancorados no projeto.
@@ -60,6 +76,10 @@ class Settings:
     demo_mode: bool
     database_url: str
     data_dir: Path
+    ninerouter_base_url: str
+    ninerouter_timeout_seconds: float
+    ninerouter_allow_remote: bool
+    keyring_enabled: bool
 
     @property
     def is_development(self) -> bool:
@@ -71,7 +91,7 @@ def get_settings() -> Settings:
     raw_url = os.getenv("NEXUS_DATABASE_URL") or f"sqlite:///{(DATA_DIR / 'nexus.db').as_posix()}"
     return Settings(
         app_name=os.getenv("NEXUS_APP_NAME", "Nexus Office API"),
-        version=os.getenv("NEXUS_VERSION", "0.2.0"),
+        version=os.getenv("NEXUS_VERSION", "0.3.0"),
         environment=os.getenv("NEXUS_ENV", "development"),
         host=os.getenv("NEXUS_HOST", "127.0.0.1"),
         port=int(os.getenv("NEXUS_PORT", "8000")),
@@ -82,7 +102,16 @@ def get_settings() -> Settings:
                 "http://localhost:5173,http://127.0.0.1:5173",
             )
         ),
-        demo_mode=os.getenv("NEXUS_DEMO_MODE", "false").lower() in {"1", "true", "yes"},
+        demo_mode=_as_bool(os.getenv("NEXUS_DEMO_MODE", "false")),
         database_url=_resolve_sqlite_url(raw_url),
         data_dir=DATA_DIR,
+        ninerouter_base_url=os.getenv("NINEROUTER_BASE_URL", "http://127.0.0.1:20128/v1"),
+        ninerouter_timeout_seconds=_timeout_seconds(
+            os.getenv("NINEROUTER_TIMEOUT_SECONDS", "120")
+        ),
+        ninerouter_allow_remote=_as_bool(
+            os.getenv("NINEROUTER_ALLOW_REMOTE", "false"),
+            default=False,
+        ),
+        keyring_enabled=_as_bool(os.getenv("NEXUS_KEYRING_ENABLED", "true"), default=True),
     )

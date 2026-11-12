@@ -1,6 +1,5 @@
-# Dependências do backend — Fase 2
-# Mantido o mínimo necessário para persistência e API.
-# LangGraph, clientes de provedores e n8n continuam fora desta fase.
+# Dependências do backend - Fase 3
+# Persistência, API, integração HTTP com o 9Router e armazenamento seguro.
 
 fastapi>=0.115,<1.0
 uvicorn>=0.30,<1.0
@@ -9,3 +8,9 @@ python-dotenv>=1.0,<2.0
 # Persistência: ORM declarativo com tipagem 2.0 + migrações versionadas.
 SQLAlchemy>=2.0,<2.2
 alembic>=1.13,<2.0
+
+# Integração com o 9Router (interface OpenAI-compatible).
+httpx>=0.27,<1.0
+
+# Chave da API no Windows Credential Manager (DPAPI por baixo).
+keyring>=25.0,<27.0

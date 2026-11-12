@@ -1,7 +1,7 @@
 """Endpoint de saúde.
 
-Regra: não simular dependências. O banco é testado com `SELECT 1`; provedores
-e orquestrador continuam reportados como não configurados nesta fase.
+Regra: não simular dependências. O banco é testado com `SELECT 1`; o estado
+dos provedores reflete apenas se existe credencial configurada.
 """
 
 from typing import Literal
@@ -12,6 +12,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.secrets import secret_store
 from app.db.session import get_db
 
 router = APIRouter()
@@ -47,10 +48,12 @@ def health(db: Session = Depends(get_db)) -> HealthResponse:
         version=settings.version,
         environment=settings.environment,
         demo_mode=settings.demo_mode,
-        phase="2 - Persistencia",
+        phase="3 - Integracao",
         dependencies={
             "database": database_status,
-            "model_providers": "not_configured",
+            "model_providers": (
+                "configured" if secret_store.has_api_key() else "not_configured"
+            ),
             "orchestrator": "not_configured",
         },
     )

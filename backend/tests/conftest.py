@@ -9,6 +9,9 @@ from __future__ import annotations
 import os
 
 os.environ.setdefault("NEXUS_ENV", "test")
+# Testes nunca leem o Credential Manager real nem uma chave do ambiente.
+os.environ["NEXUS_KEYRING_ENABLED"] = "false"
+os.environ["NINEROUTER_API_KEY"] = ""
 
 from collections.abc import Iterator
 
