@@ -65,7 +65,7 @@ export function Sidebar({ path, open, onClose }: SidebarProps) {
             <span>SQLite · API em 127.0.0.1</span>
           </div>
         </div>
-        <p className="sidebar__meta">v0.2.0 · Fase 2 — Persistência</p>
+        <p className="sidebar__meta">v0.3.0 · Fase 3 — Execução</p>
       </div>
     </aside>
   )

@@ -5,11 +5,11 @@ import { Modal } from '../components/Modal'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Field, Select, TextArea, TextInput } from '../components/forms'
 import { useToast } from '../components/ToastProvider'
-import { ApiError, agentsApi, errorMessage } from '../lib/api'
+import { ApiError, agentsApi, errorMessage, modelsApi } from '../lib/api'
 import { mapFieldErrors } from '../lib/formErrors'
 import { AGENT_STATUS, formatDateTime } from '../lib/format'
 import { useApiQuery, useDebouncedValue } from '../hooks/useApiQuery'
-import type { Agent, AgentInput, AgentStatus } from '../types/api'
+import type { Agent, AgentInput, AgentStatus, ModelInfo } from '../types/api'
 
 const EMPTY_FORM: AgentInput = {
   name: '',
@@ -52,11 +52,22 @@ interface AgentFormProps {
   submitLabel: string
   busy: boolean
   errors: Record<string, string>
+  models: ModelInfo[]
+  modelsError: string | null
   onSubmit: (values: AgentInput) => void
   onCancel: () => void
 }
 
-function AgentForm({ initial, submitLabel, busy, errors, onSubmit, onCancel }: AgentFormProps) {
+function AgentForm({
+  initial,
+  submitLabel,
+  busy,
+  errors,
+  models,
+  modelsError,
+  onSubmit,
+  onCancel,
+}: AgentFormProps) {
   const [values, setValues] = useState<AgentInput>(initial)
   const [localErrors, setLocalErrors] = useState<Record<string, string>>({})
 
@@ -87,6 +98,13 @@ function AgentForm({ initial, submitLabel, busy, errors, onSubmit, onCancel }: A
   }
 
   const shownErrors = { ...localErrors, ...errors }
+  const currentModel = values.preferred_model
+  const modelIsKnown = models.some((model) => model.id === currentModel)
+  const modelHint = modelsError
+    ? `Catálogo indisponível (${modelsError}). Você pode manter o valor atual ou deixar em branco.`
+    : models.length === 0
+      ? 'Catálogo vazio. Deixe em branco e escolha o modelo na execução.'
+      : 'Opcional. O modelo escolhido na execução tem prioridade sobre esta preferência.'
 
   return (
     <form className="form" onSubmit={handleSubmit} noValidate>
@@ -136,17 +154,26 @@ function AgentForm({ initial, submitLabel, busy, errors, onSubmit, onCancel }: A
         <Field
           label="Modelo preferencial"
           htmlFor="agent-model"
-          hint="Apenas configuração. Nenhum modelo é chamado nesta fase."
+          hint={modelHint}
           error={shownErrors.preferred_model}
         >
-          <TextInput
+          <Select
             id="agent-model"
             value={values.preferred_model}
-            maxLength={120}
-            placeholder="Ex.: 9router/oc/deepseek-v4.1-flash-free"
             invalid={Boolean(shownErrors.preferred_model)}
             onChange={(event) => update('preferred_model', event.target.value)}
-          />
+          >
+            <option value="">Nenhum — escolher na execução</option>
+            {currentModel && !modelIsKnown ? (
+              <option value={currentModel}>{currentModel} (fora do catálogo)</option>
+            ) : null}
+            {models.map((model) => (
+              <option key={model.id} value={model.id}>
+                {model.id}
+                {model.is_combo ? ' · combo' : model.owned_by ? ` · ${model.owned_by}` : ''}
+              </option>
+            ))}
+          </Select>
         </Field>
 
         <Field label="Status" htmlFor="agent-status" required error={shownErrors.status}>
@@ -192,6 +219,9 @@ export function AgentsPage() {
       }),
     [status, debouncedSearch],
   )
+
+  const modelsQuery = useApiQuery(() => modelsApi.list(), [])
+  const modelOptions = modelsQuery.data?.models ?? []
 
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Agent | null>(null)
@@ -269,7 +299,7 @@ export function AgentsPage() {
       <PageHeader
         eyebrow="Nexus Agents"
         title="Quadro de agentes"
-        description="Cadastro real de agentes como configurações persistidas. Nenhum agente é executado nesta fase."
+        description="Cadastro real de agentes como configurações persistidas. O modelo preferencial vem do catálogo do 9Router e pode ser trocado no momento da execução."
         badge={
           <Badge tone="muted">
             {loading && !data ? 'Carregando' : `${agents.length} ${agents.length === 1 ? 'agente' : 'agentes'}`}
@@ -359,11 +389,11 @@ export function AgentsPage() {
           <EmptyState
             icon={<Icon name="agents" size={26} />}
             title="Nenhum agente cadastrado ainda."
-            description="Um agente, nesta fase, é uma configuração: identidade, função, modelo preferencial e status. Nada é executado automaticamente."
+            description="Um agente, nesta fase, é uma configuração: identidade, função, modelo preferencial e status. A execução real acontece na página Executions."
             points={[
               'Nome e função ou especialidade do agente.',
               'Descrição da responsabilidade planejada.',
-              'Modelo preferencial apenas como configuração.',
+              'Modelo preferencial escolhido no catálogo do 9Router.',
               'Status: ativo, pausado ou em configuração.',
               'Edição e exclusão com confirmação obrigatória.',
             ]}
@@ -373,7 +403,7 @@ export function AgentsPage() {
                   Cadastrar primeiro agente
                 </Button>
                 <span className="empty-state__hint">
-                  Criar um agente não o coloca em execução.
+                  O cadastro não dispara nenhuma chamada ao 9Router.
                 </span>
               </>
             }
@@ -456,6 +486,8 @@ export function AgentsPage() {
             submitLabel={editing ? 'Salvar alterações' : 'Cadastrar agente'}
             busy={saving}
             errors={formErrors}
+            models={modelOptions}
+            modelsError={modelsQuery.error}
             onSubmit={handleSubmit}
             onCancel={() => setFormOpen(false)}
           />
@@ -523,8 +555,8 @@ export function AgentsPage() {
           </dl>
           <p className="modal__note">
             <Icon name="lock" size={14} />
-            Este agente é apenas uma configuração armazenada. Nenhuma execução, chamada de modelo
-            ou ferramenta acontece nesta fase.
+            Este agente é uma configuração armazenada. A execução real acontece na página
+            Executions, usando o modelo preferencial ou um modelo escolhido na tarefa.
           </p>
         </Modal>
       ) : null}

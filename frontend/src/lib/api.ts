@@ -11,9 +11,16 @@ import type {
   Agent,
   AgentFilters,
   AgentInput,
+  Execution,
+  ExecutionFilters,
+  ExecutionInput,
   FieldError,
   HealthResponse,
   HqSummary,
+  IntegrationConfigInput,
+  IntegrationStatus,
+  IntegrationTestResult,
+  ModelCatalog,
   Project,
   ProjectFilters,
   ProjectInput,
@@ -154,6 +161,60 @@ export const agentsApi = {
 export const hqApi = {
   summary(): Promise<HqSummary> {
     return request<HqSummary>('/api/hq/summary')
+  },
+}
+
+export const integrationApi = {
+  status(): Promise<IntegrationStatus> {
+    return request<IntegrationStatus>('/api/integrations/9router/status')
+  },
+
+  saveConfig(input: IntegrationConfigInput): Promise<IntegrationStatus> {
+    return request<IntegrationStatus>('/api/integrations/9router/config', {
+      method: 'PUT',
+      body: JSON.stringify(input),
+    })
+  },
+
+  test(): Promise<IntegrationTestResult> {
+    return request<IntegrationTestResult>('/api/integrations/9router/test', {
+      method: 'POST',
+    })
+  },
+}
+
+export const modelsApi = {
+  list(filters: { q?: string; provider?: string } = {}): Promise<ModelCatalog> {
+    return request<ModelCatalog>(
+      `/api/models${buildQuery({ q: filters.q, provider: filters.provider })}`,
+    )
+  },
+
+  refresh(): Promise<ModelCatalog> {
+    return request<ModelCatalog>('/api/models/refresh', { method: 'POST' })
+  },
+}
+
+export const executionsApi = {
+  list(filters: ExecutionFilters = {}): Promise<Execution[]> {
+    return request<Execution[]>(
+      `/api/executions${buildQuery({
+        agent_id: filters.agent_id !== undefined ? String(filters.agent_id) : undefined,
+        status: filters.status,
+        limit: filters.limit !== undefined ? String(filters.limit) : undefined,
+      })}`,
+    )
+  },
+
+  get(id: number): Promise<Execution> {
+    return request<Execution>(`/api/executions/${id}`)
+  },
+
+  create(input: ExecutionInput): Promise<Execution> {
+    return request<Execution>('/api/executions', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    })
   },
 }
 

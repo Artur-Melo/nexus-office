@@ -1,9 +1,9 @@
 {
   "name": "nexus-office-frontend",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
-  "description": "Interface do Nexus Office — Fase 2: persistência e dados reais",
+  "description": "Interface do Nexus Office — Fase 3: integração com 9Router e execução de tarefas",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

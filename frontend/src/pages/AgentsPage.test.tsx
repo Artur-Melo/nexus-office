@@ -3,8 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AgentsPage } from './AgentsPage'
 import { ToastProvider } from '../components/ToastProvider'
-import { agentsApi } from '../lib/api'
-import type { Agent } from '../types/api'
+import { agentsApi, modelsApi } from '../lib/api'
+import type { Agent, ModelCatalog } from '../types/api'
 
 vi.mock('../lib/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../lib/api')>()
@@ -17,8 +17,37 @@ vi.mock('../lib/api', async (importOriginal) => {
       update: vi.fn(),
       remove: vi.fn(),
     },
+    modelsApi: {
+      list: vi.fn(),
+      refresh: vi.fn(),
+    },
   }
 })
+
+const CATALOG: ModelCatalog = {
+  models: [
+    {
+      id: 'arsenal',
+      owned_by: 'combo',
+      is_combo: true,
+      context_length: 128000,
+      max_completion_tokens: 64000,
+      capabilities: { tools: true },
+    },
+    {
+      id: '9router/oc/deepseek-v4.1-flash-free',
+      owned_by: '9router',
+      is_combo: false,
+      context_length: null,
+      max_completion_tokens: null,
+      capabilities: null,
+    },
+  ],
+  total: 2,
+  fetched_at: '2026-11-12T10:00:00Z',
+  stale: false,
+  error_message: null,
+}
 
 const AGENT: Agent = {
   id: 3,
@@ -44,6 +73,8 @@ beforeEach(() => {
   vi.mocked(agentsApi.create).mockReset()
   vi.mocked(agentsApi.update).mockReset()
   vi.mocked(agentsApi.remove).mockReset()
+  vi.mocked(modelsApi.list).mockReset()
+  vi.mocked(modelsApi.list).mockResolvedValue(CATALOG)
 })
 
 describe('Nexus Agents', () => {
@@ -80,7 +111,7 @@ describe('Nexus Agents', () => {
 
     await user.type(within(dialog).getByLabelText(/Nome/), 'Helena')
     await user.type(within(dialog).getByLabelText(/Função ou especialidade/), 'Pesquisadora')
-    await user.type(
+    await user.selectOptions(
       within(dialog).getByLabelText(/Modelo preferencial/),
       '9router/oc/deepseek-v4.1-flash-free',
     )
@@ -113,7 +144,7 @@ describe('Nexus Agents', () => {
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText(AGENT.preferred_model)).toBeInTheDocument()
     expect(
-      within(dialog).getByText(/Nenhuma execução, chamada de modelo ou ferramenta acontece/),
+      within(dialog).getByText(/A execução real acontece na página Executions/),
     ).toBeInTheDocument()
   })
 

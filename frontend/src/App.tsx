@@ -2,6 +2,7 @@ import { AppShell } from './components/layout/AppShell'
 import { useRoute } from './lib/router'
 import { HQPage } from './pages/HQPage'
 import { AgentsPage } from './pages/AgentsPage'
+import { ExecutionsPage } from './pages/ExecutionsPage'
 import { WorkflowsPage } from './pages/WorkflowsPage'
 import { ModelsPage } from './pages/ModelsPage'
 import { ProjectsPage } from './pages/ProjectsPage'
@@ -22,6 +23,8 @@ export function App() {
         return <HQPage onNavigate={navigate} />
       case '/agents':
         return <AgentsPage />
+      case '/executions':
+        return <ExecutionsPage onNavigate={navigate} />
       case '/workflows':
         return <WorkflowsPage />
       case '/models':

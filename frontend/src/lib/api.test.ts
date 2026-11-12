@@ -1,5 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, agentsApi, errorMessage, projectsApi, systemApi } from './api'
+import {
+  ApiError,
+  agentsApi,
+  errorMessage,
+  executionsApi,
+  integrationApi,
+  modelsApi,
+  projectsApi,
+  systemApi,
+} from './api'
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -102,5 +111,76 @@ describe('cliente HTTP da API', () => {
 
     expect(health.status).toBe('ok')
     expect(health.dependencies?.database).toBe('ok')
+  })
+
+  it('consulta o status da integração em rota própria', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({
+        base_url: 'http://127.0.0.1:20128/v1',
+        key_configured: true,
+        key_source: 'credential_manager',
+        connected: true,
+        model_count: 424,
+      }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    const status = await integrationApi.status()
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(url).toContain('/api/integrations/9router/status')
+    expect(init.method ?? 'GET').toBe('GET')
+    expect(status.key_configured).toBe(true)
+    expect(JSON.stringify(status)).not.toContain('api_key')
+  })
+
+  it('força atualização do catálogo com POST', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({ models: [], total: 0, fetched_at: null, stale: false, error_message: null }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    await modelsApi.refresh()
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(url).toContain('/api/models/refresh')
+    expect(init.method).toBe('POST')
+  })
+
+  it('envia execução com agente, projeto, prompt e modelo', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({ id: 12, status: 'succeeded', model_requested: 'arsenal' }, 201),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    const execution = await executionsApi.create({
+      agent_id: 3,
+      project_id: 7,
+      prompt: 'Responda OK.',
+      model: 'arsenal',
+    })
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(url).toContain('/api/executions')
+    expect(init.method).toBe('POST')
+    expect(JSON.parse(String(init.body))).toEqual({
+      agent_id: 3,
+      project_id: 7,
+      prompt: 'Responda OK.',
+      model: 'arsenal',
+    })
+    expect(execution).toMatchObject({ id: 12, status: 'succeeded' })
+  })
+
+  it('monta filtros numéricos do histórico de execuções', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse([]))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await executionsApi.list({ agent_id: 3, status: 'failed', limit: 20 })
+
+    const [url] = fetchMock.mock.calls[0] as [string]
+    expect(url).toContain('agent_id=3')
+    expect(url).toContain('status=failed')
+    expect(url).toContain('limit=20')
   })
 })

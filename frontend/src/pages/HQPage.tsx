@@ -6,8 +6,8 @@ import { StatCard } from '../components/StatCard'
 import { ModuleCard } from '../components/ModuleCard'
 import { Icon } from '../components/icons'
 import { useApiQuery } from '../hooks/useApiQuery'
-import { hqApi, projectsApi } from '../lib/api'
-import { PROJECT_STATUS, formatDateTime, relativeTime } from '../lib/format'
+import { hqApi, integrationApi, projectsApi } from '../lib/api'
+import { EXECUTION_STATUS, PROJECT_STATUS, formatDateTime, relativeTime } from '../lib/format'
 import type { ActivityEvent } from '../types/api'
 
 const ACTIVITY_TONE: Record<string, BadgeTone> = {
@@ -17,14 +17,13 @@ const ACTIVITY_TONE: Record<string, BadgeTone> = {
   'agent.created': 'success',
   'agent.updated': 'info',
   'agent.deleted': 'warning',
+  'integration.updated': 'info',
+  'execution.succeeded': 'success',
+  'execution.failed': 'warning',
+  'execution.timeout': 'violet',
 }
 
 const ROADMAP = [
-  {
-    phase: 3,
-    title: 'Modelos e primeiro agente funcional',
-    detail: 'Integração real com provedores, execução com aprovação e registro auditável.',
-  },
   {
     phase: 4,
     title: 'Workflows',
@@ -34,6 +33,11 @@ const ROADMAP = [
     phase: 5,
     title: 'Memória compartilhada',
     detail: 'Escopo, revisão e retenção definidos pelo diretor.',
+  },
+  {
+    phase: 6,
+    title: 'Automação externa',
+    detail: 'Integração com n8n e permissões por ferramenta.',
   },
 ]
 
@@ -58,6 +62,21 @@ function activityTone(event: ActivityEvent): BadgeTone {
   return ACTIVITY_TONE[event.kind] ?? 'info'
 }
 
+function entityLabel(event: ActivityEvent): string {
+  switch (event.entity_type) {
+    case 'project':
+      return 'Projeto'
+    case 'agent':
+      return 'Agente'
+    case 'execution':
+      return 'Execução'
+    case 'integration':
+      return 'Integração'
+    default:
+      return 'Registro'
+  }
+}
+
 interface HQPageProps {
   onNavigate: (path: string) => void
 }
@@ -65,11 +84,12 @@ interface HQPageProps {
 export function HQPage({ onNavigate }: HQPageProps) {
   const { data, loading, error, reload } = useApiQuery(
     async () => {
-      const [summary, activeProjects] = await Promise.all([
+      const [summary, activeProjects, integration] = await Promise.all([
         hqApi.summary(),
         projectsApi.list({ status: 'active' }),
+        integrationApi.status().catch(() => null),
       ])
-      return { summary, activeProjects }
+      return { summary, activeProjects, integration }
     },
     [],
   )
@@ -77,6 +97,7 @@ export function HQPage({ onNavigate }: HQPageProps) {
   const otherModules = MODULES.filter((module) => module.key !== 'hq')
   const summary = data?.summary
   const activeProjects = data?.activeProjects ?? []
+  const integration = data?.integration ?? null
 
   return (
     <div className="page page--hq">
@@ -88,29 +109,30 @@ export function HQPage({ onNavigate }: HQPageProps) {
           </span>
           <h1 className="hero__title">{greeting()}, Diretor.</h1>
           <p className="hero__subtitle">
-            O escritório agora persiste projetos e agentes em um banco SQLite local. Os indicadores
-            e a atividade abaixo vêm do banco real — nada é inventado e nenhum agente é executado.
+            O escritório persiste projetos e agentes, consulta o catálogo real do 9Router e executa
+            tarefas por meio dele. Os indicadores e a atividade abaixo vêm do banco local — nada é
+            inventado.
           </p>
           <div className="hero__actions">
             <Button
               variant="primary"
-              onClick={() => onNavigate('/projects')}
-              icon={<Icon name="projects" size={16} />}
+              onClick={() => onNavigate('/executions')}
+              icon={<Icon name="terminal" size={16} />}
             >
-              Abrir Nexus Projects
+              Executar tarefa
             </Button>
             <Button onClick={() => onNavigate('/agents')} icon={<Icon name="agents" size={16} />}>
               Ver quadro de agentes
             </Button>
           </div>
-          <p className="hero__meta">{todayLabel()} · Fase 2 — Persistência</p>
+          <p className="hero__meta">{todayLabel()} · Fase 3 — Execução</p>
         </div>
 
         <div className="hero__aside">
           <div className="phase-card">
             <div className="phase-card__head">
               <span className="phase-card__label">Estado do escritório</span>
-              <Badge tone="info">Fase 2</Badge>
+              <Badge tone="info">Fase 3</Badge>
             </div>
             <ul className="phase-list">
               <li className="phase-list__item is-done">
@@ -127,19 +149,19 @@ export function HQPage({ onNavigate }: HQPageProps) {
               </li>
               <li className="phase-list__item is-done">
                 <Icon name="check" size={14} />
-                <span>API integrada ao painel</span>
+                <span>Conexão segura com o 9Router</span>
+              </li>
+              <li className="phase-list__item is-done">
+                <Icon name="check" size={14} />
+                <span>Catálogo, execução e histórico</span>
               </li>
               <li className="phase-list__item">
                 <Icon name="clock" size={14} />
-                <span>Integração com modelos</span>
-              </li>
-              <li className="phase-list__item">
-                <Icon name="clock" size={14} />
-                <span>Agentes em execução</span>
+                <span>Workflows visuais</span>
               </li>
             </ul>
             <p className="phase-card__foot">
-              Próxima etapa: integração com modelos e primeiro agente funcional (Fase 3).
+              Próxima etapa: workflows visuais e orquestração entre agentes (Fase 4).
             </p>
           </div>
         </div>
@@ -151,7 +173,8 @@ export function HQPage({ onNavigate }: HQPageProps) {
         </span>
         <p>
           <strong>Dados reais e locais.</strong> Contadores e atividade são lidos do banco SQLite
-          desta máquina. Nenhum provedor externo está conectado e nenhuma ação é simulada.
+          desta máquina. Chamadas de IA passam exclusivamente pelo backend e são registradas com
+          modelo, status, uso e latência.
         </p>
       </div>
 
@@ -176,7 +199,7 @@ export function HQPage({ onNavigate }: HQPageProps) {
         </h2>
         <div className="kpi-grid">
           {loading && !summary ? (
-            [0, 1, 2, 3].map((item) => (
+            [0, 1, 2, 3, 4, 5, 6, 7].map((item) => (
               <div className="stat-card" key={item} aria-hidden="true">
                 <span className="skeleton skeleton--avatar" />
                 <span className="skeleton skeleton--short skeleton--value" />
@@ -194,7 +217,7 @@ export function HQPage({ onNavigate }: HQPageProps) {
               <StatCard
                 label="Agentes ativos"
                 value={summary.agents.active}
-                hint="Configuração ativa. Nenhum agente é executado nesta fase."
+                hint="Configuração ativa. A execução é feita pela página Executions."
                 icon="shield"
               />
               <StatCard
@@ -208,6 +231,30 @@ export function HQPage({ onNavigate }: HQPageProps) {
                 value={summary.projects.active}
                 hint="Somente projetos com status Em andamento."
                 icon="activity"
+              />
+              <StatCard
+                label="Execuções realizadas"
+                value={summary.executions.total}
+                hint="Chamadas reais registradas no banco local."
+                icon="terminal"
+              />
+              <StatCard
+                label="Execuções bem-sucedidas"
+                value={summary.executions.succeeded}
+                hint="Respostas recebidas do 9Router."
+                icon="check"
+              />
+              <StatCard
+                label="Execuções com falha"
+                value={summary.executions.failed}
+                hint="Erros do provedor registrados e sanitizados."
+                icon="shield"
+              />
+              <StatCard
+                label="Timeouts"
+                value={summary.executions.timeout}
+                hint="Execuções encerradas pelo tempo limite."
+                icon="clock"
               />
             </>
           ) : null}
@@ -295,7 +342,7 @@ export function HQPage({ onNavigate }: HQPageProps) {
                   <div className="timeline__body">
                     <p className="timeline__line">{event.message}</p>
                     <p className="timeline__detail">
-                      {event.entity_type === 'project' ? 'Projeto' : 'Agente'}
+                      {entityLabel(event)}
                       {event.entity_id ? ` #${event.entity_id}` : ''}
                     </p>
                   </div>
@@ -307,14 +354,110 @@ export function HQPage({ onNavigate }: HQPageProps) {
         </Card>
       </div>
 
+      <Card>
+        <CardHeader
+          title="Últimas execuções"
+          description="Respostas reais do 9Router registradas no banco local"
+          action={
+            <Button
+              onClick={() => onNavigate('/executions')}
+              icon={<Icon name="arrowRight" size={15} />}
+            >
+              Abrir Executions
+            </Button>
+          }
+        />
+        {loading && !data ? (
+          <div className="skeleton-list" aria-hidden="true">
+            <span className="skeleton skeleton--wide" />
+            <span className="skeleton skeleton--medium" />
+            <span className="skeleton skeleton--wide" />
+          </div>
+        ) : !summary || summary.recent_executions.length === 0 ? (
+          <div className="inline-empty">
+            <Icon name="terminal" size={22} />
+            <p>Nenhuma execução registrada ainda.</p>
+            <span className="inline-empty__hint">
+              As tarefas enviadas pela página Executions aparecem aqui com status, agente e modelo
+              resolvido.
+            </span>
+            <Button variant="primary" onClick={() => onNavigate('/executions')}>
+              Executar primeira tarefa
+            </Button>
+          </div>
+        ) : (
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Execução</th>
+                  <th scope="col">Agente</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Modelo resolvido</th>
+                  <th scope="col">Quando</th>
+                </tr>
+              </thead>
+              <tbody>
+                {summary.recent_executions.map((execution) => (
+                  <tr key={execution.id}>
+                    <td>
+                      <code>#{execution.id}</code>
+                    </td>
+                    <td>{execution.agent_name}</td>
+                    <td>
+                      <Badge tone={EXECUTION_STATUS[execution.status].tone} dot>
+                        {EXECUTION_STATUS[execution.status].label}
+                      </Badge>
+                    </td>
+                    <td>
+                      <code>{execution.model_resolved ?? execution.model_requested}</code>
+                    </td>
+                    <td>{formatDateTime(execution.created_at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
       <div className="hq-grid">
         <Card>
           <CardHeader
-            title="Integrações previstas"
-            description="Referência de configuração — nada conectado ou verificado"
+            title="Integrações"
+            description="Estado real do 9Router; demais referências ficam fora da Fase 3"
           />
           <ul className="provider-list">
-            {PROVIDER_REFERENCES.map((provider) => (
+            <li className="provider">
+              <span className="provider__icon">
+                <Icon name="cloud" size={17} />
+              </span>
+              <div className="provider__body">
+                <div className="provider__name-row">
+                  <span className="provider__name">9Router</span>
+                  {!integration ? (
+                    <Badge tone="muted">Não verificado</Badge>
+                  ) : integration.connected ? (
+                    <Badge tone="success" dot>
+                      Conectado
+                    </Badge>
+                  ) : (
+                    <Badge tone="warning" dot>
+                      Indisponível
+                    </Badge>
+                  )}
+                </div>
+                <span className="provider__kind">Modelos na nuvem · única integração da Fase 3</span>
+                <span className="provider__detail">
+                  {!integration
+                    ? 'Não foi possível consultar o estado da integração.'
+                    : integration.connected
+                      ? `${integration.model_count ?? 0} modelos disponíveis. Chave ${integration.key_configured ? 'configurada' : 'ausente'}.`
+                      : integration.error_message ?? 'Conexão não verificada.'}
+                </span>
+              </div>
+            </li>
+            {PROVIDER_REFERENCES.filter((provider) => provider.id !== '9router').map((provider) => (
               <li className="provider" key={provider.id}>
                 <span className="provider__icon">
                   <Icon name={provider.icon} size={17} />
@@ -331,13 +474,14 @@ export function HQPage({ onNavigate }: HQPageProps) {
             ))}
           </ul>
           <p className="panel__footnote">
-            Nenhuma credencial está configurada. Chaves, quando existirem, ficam apenas no backend,
-            em arquivo <code>.env</code> ignorado pelo Git.
+            A chave do 9Router fica no Windows Credential Manager ou em{' '}
+            <code>NINEROUTER_API_KEY</code> no backend. Ela nunca é gravada no SQLite nem enviada ao
+            navegador.
           </p>
         </Card>
 
         <Card>
-          <CardHeader title="Próximas etapas" description="Planejamento após a Fase 2" />
+          <CardHeader title="Próximas etapas" description="Planejamento após a Fase 3" />
           <ul className="next-list">
             {ROADMAP.map((step) => (
               <li className="next-item" key={step.phase}>
