@@ -21,3 +21,10 @@ class AgentStatus(str, Enum):
     ACTIVE = "active"
     PAUSED = "paused"
     CONFIGURING = "configuring"
+
+
+class ExecutionStatus(str, Enum):
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+    TIMEOUT = "timeout"

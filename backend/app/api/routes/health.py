@@ -48,7 +48,7 @@ def health(db: Session = Depends(get_db)) -> HealthResponse:
         version=settings.version,
         environment=settings.environment,
         demo_mode=settings.demo_mode,
-        phase="3 - Catalogo",
+        phase="3 - Execucao",
         dependencies={
             "database": database_status,
             "model_providers": (

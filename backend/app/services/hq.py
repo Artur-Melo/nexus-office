@@ -6,18 +6,26 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.agent import Agent
-from app.models.enums import AgentStatus, ProjectStatus
+from app.models.enums import AgentStatus, ExecutionStatus, ProjectStatus
 from app.models.project import Project
 from app.repositories.activity import ActivityRepository
-from app.schemas.hq import AgentSummary, HqSummary, ProjectSummary
+from app.repositories.executions import ExecutionRepository
+from app.schemas.hq import (
+    AgentSummary,
+    ExecutionSummary,
+    HqSummary,
+    ProjectSummary,
+)
 
 
 class HqService:
     RECENT_ACTIVITY_LIMIT = 8
+    RECENT_EXECUTIONS_LIMIT = 5
 
     def __init__(self, db: Session) -> None:
         self.db = db
         self.activity = ActivityRepository(db)
+        self.executions = ExecutionRepository(db)
 
     def summary(self) -> HqSummary:
         agent_counts = {
@@ -48,5 +56,16 @@ class HqService:
         return HqSummary(
             agents=agents,
             projects=projects,
+            executions=self._execution_summary(),
             recent_activity=self.activity.recent(limit=self.RECENT_ACTIVITY_LIMIT),  # type: ignore[arg-type]
+            recent_executions=self.executions.recent(limit=self.RECENT_EXECUTIONS_LIMIT),
+        )
+
+    def _execution_summary(self) -> ExecutionSummary:
+        counts = self.executions.counts_by_status()
+        return ExecutionSummary(
+            total=sum(counts.values()),
+            succeeded=counts.get(ExecutionStatus.SUCCEEDED, 0),
+            failed=counts.get(ExecutionStatus.FAILED, 0),
+            timeout=counts.get(ExecutionStatus.TIMEOUT, 0),
         )

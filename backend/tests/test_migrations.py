@@ -27,6 +27,7 @@ def test_upgrade_creates_versioned_schema(tmp_path: Path) -> None:
             "activity_events",
             "integration_settings",
             "model_catalog",
+            "executions",
             "alembic_version",
         } <= tables
 

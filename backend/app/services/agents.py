@@ -1,7 +1,8 @@
 """Serviço de agentes.
 
-Nesta fase, "agente" é apenas uma configuração persistida. O serviço não
-executa nada, não chama modelos e não simula atividade.
+Nesta fase, "agente" é uma configuração persistida com modelo preferencial.
+O serviço não executa nada e não simula atividade: a execução real vive em
+`app.services.executions`.
 """
 
 from __future__ import annotations
