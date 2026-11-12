@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session, sessionmaker
+
+from app.db.base import utc_now
+from app.models.catalog import ModelCatalogEntry
 
 PAYLOAD = {
     "name": "Helena",
@@ -68,3 +72,49 @@ def test_filter_by_status(client: TestClient) -> None:
 
     paused = client.get("/api/agents", params={"status": "paused"}).json()
     assert [agent["name"] for agent in paused] == ["Pausado"]
+
+
+def test_model_is_validated_against_cached_catalog(
+    client: TestClient,
+    session_factory: sessionmaker[Session],
+) -> None:
+    with session_factory() as session:
+        session.add(
+            ModelCatalogEntry(
+                model_id="arsenal",
+                owned_by="combo",
+                is_combo=True,
+                fetched_at=utc_now(),
+            )
+        )
+        session.commit()
+
+    accepted = client.post(
+        "/api/agents",
+        json={**PAYLOAD, "name": "Com modelo", "preferred_model": "arsenal"},
+    )
+    assert accepted.status_code == 201
+
+    rejected = client.post(
+        "/api/agents",
+        json={**PAYLOAD, "name": "Modelo inválido", "preferred_model": "nao/existe"},
+    )
+    assert rejected.status_code == 422
+    assert rejected.json()["error"]["code"] == "validation_error"
+
+    agent = accepted.json()
+    rejected_update = client.patch(
+        f"/api/agents/{agent['id']}", json={"preferred_model": "nao/existe"}
+    )
+    assert rejected_update.status_code == 422
+
+    blank = client.patch(f"/api/agents/{agent['id']}", json={"preferred_model": ""})
+    assert blank.status_code == 200
+
+
+def test_model_is_not_validated_when_catalog_is_empty(client: TestClient) -> None:
+    response = client.post(
+        "/api/agents",
+        json={**PAYLOAD, "name": "Sem catálogo", "preferred_model": "provedor/arbitrario"},
+    )
+    assert response.status_code == 201

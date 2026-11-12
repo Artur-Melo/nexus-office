@@ -9,11 +9,12 @@ from __future__ import annotations
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import ConflictError, NotFoundError
+from app.core.exceptions import ConflictError, NotFoundError, ValidationError
 from app.models.agent import Agent
 from app.models.enums import AgentStatus
 from app.repositories.activity import ActivityRepository
 from app.repositories.agents import AgentRepository
+from app.repositories.catalog import ModelCatalogRepository
 from app.schemas.agent import AgentCreate, AgentUpdate
 
 
@@ -22,6 +23,7 @@ class AgentService:
         self.db = db
         self.agents = AgentRepository(db)
         self.activity = ActivityRepository(db)
+        self.catalog = ModelCatalogRepository(db)
 
     def list_agents(
         self,
@@ -38,6 +40,7 @@ class AgentService:
 
     def create_agent(self, payload: AgentCreate) -> Agent:
         self._ensure_unique_name(payload.name)
+        self._validate_model(payload.preferred_model)
         agent = Agent(
             name=payload.name,
             role=payload.role,
@@ -61,6 +64,8 @@ class AgentService:
         changes = payload.model_dump(exclude_unset=True)
         if "name" in changes:
             self._ensure_unique_name(str(changes["name"]), exclude_id=agent.id)
+        if "preferred_model" in changes:
+            self._validate_model(str(changes["preferred_model"]))
         for field, value in changes.items():
             setattr(agent, field, value)
         self.activity.add(
@@ -90,6 +95,22 @@ class AgentService:
         existing = self.agents.find_by_name(name, exclude_id=exclude_id)
         if existing is not None:
             raise ConflictError("Já existe um agente com esse nome.")
+
+    def _validate_model(self, model_id: str) -> None:
+        """Valida contra o cache quando ele existe.
+
+        Sem catálogo carregado não há como verificar o identificador sem
+        transformar o CRUD em dependência do 9Router. Nesse caso o valor é
+        aceito e a execução reporta o erro do provedor, se houver.
+        """
+        cleaned = model_id.strip()
+        if not cleaned or self.catalog.count() == 0:
+            return
+        if not self.catalog.exists(cleaned):
+            raise ValidationError(
+                "Modelo não encontrado no catálogo do 9Router. "
+                "Atualize o catálogo e selecione um modelo disponível."
+            )
 
     def _commit(self) -> None:
         try:

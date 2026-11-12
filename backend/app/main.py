@@ -1,7 +1,8 @@
 """Ponto de entrada da API do Nexus Office.
 
-Fase 3: integração real com o 9Router. A configuração, a credencial e o
-diagnóstico de conexão ficam no backend; o frontend nunca recebe a chave.
+Fase 3: integração real com o 9Router e catálogo de modelos. A configuração,
+a credencial e o diagnóstico de conexão ficam no backend; o frontend nunca
+recebe a chave.
 
 Executar a partir de `backend/`:
     uvicorn app.main:app --reload --port 8000
@@ -45,7 +46,7 @@ def create_app(*, run_migrations: bool = True) -> FastAPI:
         version=settings.version,
         description=(
             "API local do Nexus Office. Gerencia projetos e agentes como configurações "
-            "persistidas e integra o 9Router de forma segura, sempre pelo backend."
+            "persistidas e consulta o catálogo do 9Router, sempre pelo backend."
         ),
         docs_url="/docs",
         redoc_url=None,
@@ -73,6 +74,7 @@ def create_app(*, run_migrations: bool = True) -> FastAPI:
             "hq": "/api/hq/summary",
             "projects": "/api/projects",
             "agents": "/api/agents",
+            "models": "/api/models",
             "integration": "/api/integrations/9router/status",
         }
 
